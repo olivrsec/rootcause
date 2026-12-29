@@ -31,3 +31,22 @@ jobs:
           ./dist/rootcause.pyz tests/fixtures/clean.txt >/dev/null
       - name: collect.sh is valid shell
         run: sh -n collect.sh
+
+  integration:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - name: collect.sh on a real (throwaway) vulnerable box, then analyze
+        run: |
+          docker run --rm -v "$PWD":/work ubuntu:24.04 bash -c '
+            export DEBIAN_FRONTEND=noninteractive
+            apt-get update -qq >/dev/null && apt-get install -y -qq sudo >/dev/null
+            echo "bob ALL=(root) NOPASSWD: /usr/bin/find" > /etc/sudoers.d/bob
+            useradd bob
+            su bob -c "sh /work/collect.sh" > /work/ev.txt 2>/dev/null'
+          # exit 1 just means "found a firm path", so capture then assert
+          python -m rootcause ev.txt -f json > out.json || true
+          cat out.json
+          grep -q '"sudo-gtfo-find"' out.json

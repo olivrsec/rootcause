@@ -5,3 +5,5 @@ dist/
 *.egg-info/
 _real*.txt
 .coverage
+/ev.txt
+/out.json
