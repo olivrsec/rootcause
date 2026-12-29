@@ -82,7 +82,9 @@ class TestEngineFixture(unittest.TestCase):
     def test_expected_paths_found(self):
         for fid in ("sudo-gtfo-find", "cap-setuid-python3.11", "writable-passwd",
                     "cron-writable-cleanup.sh", "cron-wildcard-tar", "nfs-no-root-squash",
-                    "group-docker", "suid-pkexec", "suid-vim.basic"):
+                    "group-docker", "suid-pkexec", "suid-vim.basic",
+                    "sudo-baron-samedit", "cred-key-id_rsa", "cred-file-.env",
+                    "writable-unit-backup.service"):
             self.assertIn(fid, self.ids, fid)
 
     def test_custom_binaries_flagged_not_hidden(self):
@@ -101,6 +103,19 @@ class TestEngineFixture(unittest.TestCase):
 
     def test_kernel_dirtypipe(self):
         self.assertIn("kernel-dirtypipe", self.ids)
+
+
+class TestSudoVersion(unittest.TestCase):
+    def _ids(self, ver):
+        return ids(analyze(build_evidence({"sudover": f"Sudo version {ver}"})))
+
+    def test_vulnerable_ranges(self):
+        for ver in ("1.8.2", "1.8.31", "1.9.0", "1.9.5"):
+            self.assertIn("sudo-baron-samedit", self._ids(ver), ver)
+
+    def test_patched_ranges(self):
+        for ver in ("1.8.1", "1.9.6", "1.9.15"):
+            self.assertNotIn("sudo-baron-samedit", self._ids(ver), ver)
 
 
 class TestReport(unittest.TestCase):

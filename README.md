@@ -76,10 +76,12 @@ Exit code is `1` when there is at least one firm critical/high path, so you can 
 | Area | Examples |
 |------|----------|
 | `sudo -l` | GTFOBins escapes, `(ALL) ALL`, NOPASSWD, `LD_PRELOAD`/`env_keep`, `SETENV` |
+| sudo version | Baron Samedit (CVE-2021-3156) |
 | SUID / SGID | GTFOBins SUID escapes, PwnKit (`pkexec`), unusual custom SUID binaries |
 | Capabilities | `cap_setuid`, `cap_dac_read_search`/`override` |
 | Cron | writable root-run scripts, wildcard injection (`tar *`), writable PATH |
-| Writable files | `/etc/passwd`, `/etc/shadow`, `/etc/sudoers*` |
+| Writable files | `/etc/passwd`, `/etc/shadow`, `/etc/sudoers*`, systemd units |
+| Credentials | readable SSH private keys, `.env` / config files |
 | Group membership | `docker`, `lxd`, `disk`, `adm` |
 | NFS | `no_root_squash` exports |
 | Kernel | Dirty COW, Dirty Pipe, very old kernels (flagged as last-resort) |

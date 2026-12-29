@@ -117,6 +117,15 @@ def parse_kernel(text: str) -> str | None:
     return m.group(1) if m else None
 
 
+def parse_sudover(text: str) -> str | None:
+    """`Sudo version 1.8.31` -> 1.8.31 (keeps a trailing patch like 1.9.5p2)."""
+    m = re.search(r"version\s+(\d+\.\d+\.\d+\w*)", text, re.I)
+    if m:
+        return m.group(1)
+    m = re.search(r"\b(\d+\.\d+\.\d+\w*)", text)  # bare `sudo -V` number
+    return m.group(1) if m else None
+
+
 SINGLE_PARSERS = {
     "id": parse_id,
     "groups": parse_id,
@@ -129,4 +138,6 @@ SINGLE_PARSERS = {
     "nfs": parse_lines,
     "passwd": lambda t: t,
     "kernel": parse_kernel,
+    "sudover": parse_sudover,
+    "creds": parse_lines,
 }

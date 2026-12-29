@@ -46,6 +46,16 @@ find /etc /opt /srv /usr/local /var/www /root -writable 2>/dev/null
 for f in /etc/passwd /etc/shadow /etc/sudoers; do [ -w "$f" ] && echo "$f"; done
 [ -d /etc/sudoers.d ] && find /etc/sudoers.d -writable 2>/dev/null
 
+section sudover
+sudo --version 2>/dev/null | head -1
+
+section creds
+# readable secrets a low-priv user often finds (paths only, never contents)
+find /home /root /var/www /opt /etc -type f -readable 2>/dev/null \( \
+  -name 'id_rsa' -o -name 'id_dsa' -o -name 'id_ecdsa' -o -name 'id_ed25519' \
+  -o -name '*.pem' -o -name '.env' -o -name 'wp-config.php' -o -name '*.kdbx' \
+  -o -name 'credentials' -o -name '.netrc' \) 2>/dev/null
+
 section nfs
 cat /etc/exports 2>/dev/null
 

@@ -28,6 +28,15 @@ User bob may run the following commands on web:
 === ROOTCAUSE SECTION: writable ===
 /opt/scripts/cleanup.sh
 /etc/passwd
+/etc/systemd/system/backup.service
+
+=== ROOTCAUSE SECTION: sudover ===
+Sudo version 1.8.31
+Sudoers policy plugin version 1.8.31
+
+=== ROOTCAUSE SECTION: creds ===
+/home/bob/.ssh/id_rsa
+/var/www/html/.env
 
 === ROOTCAUSE SECTION: nfs ===
 /srv/share  *(rw,sync,no_root_squash)
