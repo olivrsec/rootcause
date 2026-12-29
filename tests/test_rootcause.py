@@ -1,0 +1,155 @@
+"""Zero-dependency test suite: run with `python3 -m unittest -v`."""
+import io
+import os
+import unittest
+
+from rootcause import gtfobins, parse, report
+from rootcause.cli import main
+from rootcause.engine import analyze, build_evidence
+
+FIX = os.path.join(os.path.dirname(__file__), "fixtures")
+
+
+def load(name):
+    with open(os.path.join(FIX, name), encoding="utf-8") as fh:
+        return fh.read()
+
+
+def ids(findings):
+    return {f.id for f in findings}
+
+
+class TestGtfobins(unittest.TestCase):
+    def test_every_template_expands(self):
+        # No template may leave an unexpanded {p}; lookup() must substitute the path.
+        for name, funcs in gtfobins.GTFOBINS.items():
+            for func in funcs:
+                out = gtfobins.lookup("/usr/bin/" + name, func)
+                self.assertIsNotNone(out)
+                self.assertNotIn("{p}", out)
+
+    def test_normalise_versioned(self):
+        self.assertEqual(gtfobins.normalise("/usr/bin/python3.11"), "python3")
+        self.assertEqual(gtfobins.normalise("/usr/bin/vim"), "vim")
+        self.assertEqual(gtfobins.normalise("/bin/bash"), "bash")
+
+    def test_lookup_substitutes_full_path(self):
+        cmd = gtfobins.lookup("/usr/bin/find", "suid")
+        self.assertIn("/usr/bin/find", cmd)
+        self.assertIsNone(gtfobins.lookup("/usr/bin/nosuchbin", "suid"))
+
+
+class TestParse(unittest.TestCase):
+    def test_sudo_entries(self):
+        s = parse.parse_sudo(
+            "User bob may run the following commands:\n"
+            "    (root) NOPASSWD: /usr/bin/find\n"
+            "    (ALL : ALL) ALL\n"
+            "Matching Defaults entries:\n    env_keep+=LD_PRELOAD, setenv\n")
+        self.assertTrue(s["entries"][0]["nopasswd"])
+        self.assertEqual(s["entries"][0]["commands"], ["/usr/bin/find"])
+        self.assertEqual(s["entries"][1]["commands"], ["ALL"])
+        self.assertIn("LD_PRELOAD", s["defaults"]["env_keep"])
+        self.assertTrue(s["defaults"]["setenv"])
+
+    def test_suid_find_and_ls(self):
+        self.assertEqual(parse.parse_suid("/usr/bin/find\n/bin/bash\n"),
+                         ["/usr/bin/find", "/bin/bash"])
+        ls = "-rwsr-xr-x 1 root root 1234 Jan 1 00:00 /usr/bin/passwd\n" \
+             "-rw-r--r-- 1 root root 10 Jan 1 00:00 /etc/hosts\n"
+        self.assertEqual(parse.parse_suid(ls), ["/usr/bin/passwd"])
+
+    def test_caps(self):
+        self.assertEqual(parse.parse_caps("/usr/bin/python3.9 cap_setuid=ep\n"),
+                         [("/usr/bin/python3.9", "cap_setuid=ep")])
+
+    def test_id_groups(self):
+        g = parse.parse_id("uid=1000(bob) gid=1000(bob) groups=1000(bob),999(docker)")
+        self.assertEqual(g["user"], "bob")
+        self.assertIn("docker", g["groups"])
+
+    def test_bundle_split(self):
+        s = parse.split_bundle("=== ROOTCAUSE SECTION: sudo ===\nx\n=== ROOTCAUSE SECTION: suid ===\n/a\n")
+        self.assertEqual(set(s), {"sudo", "suid"})
+        self.assertEqual(parse.split_bundle("no markers here"), {})
+
+
+class TestEngineFixture(unittest.TestCase):
+    def setUp(self):
+        self.findings = analyze(build_evidence(parse.split_bundle(load("boot2root.txt"))))
+        self.ids = ids(self.findings)
+
+    def test_expected_paths_found(self):
+        for fid in ("sudo-gtfo-find", "cap-setuid-python3.11", "writable-passwd",
+                    "cron-writable-cleanup.sh", "cron-wildcard-tar", "nfs-no-root-squash",
+                    "group-docker", "suid-pkexec", "suid-vim.basic"):
+            self.assertIn(fid, self.ids, fid)
+
+    def test_custom_binaries_flagged_not_hidden(self):
+        self.assertIn("suid-custom-weirdtool", self.ids)
+        self.assertIn("sudo-custom-custombackup", self.ids)
+
+    def test_default_suid_suppressed(self):
+        # sudo/passwd are normal system SUID and must not create findings
+        self.assertNotIn("suid-custom-passwd", self.ids)
+        self.assertNotIn("suid-sudo", self.ids)
+
+    def test_sorted_critical_first(self):
+        ranks = [f.rank for f in self.findings]
+        self.assertEqual(ranks, sorted(ranks))
+        self.assertEqual(self.findings[0].severity, "critical")
+
+    def test_kernel_dirtypipe(self):
+        self.assertIn("kernel-dirtypipe", self.ids)
+
+
+class TestReport(unittest.TestCase):
+    def setUp(self):
+        self.findings = analyze(build_evidence(parse.split_bundle(load("boot2root.txt"))))
+
+    def test_json_roundtrip(self):
+        import json
+        data = json.loads(report.to_json(self.findings))
+        self.assertEqual(len(data), len(self.findings))
+        self.assertIn("commands", data[0])
+
+    def test_markdown_has_fences(self):
+        md = report.markdown(self.findings)
+        self.assertIn("```sh", md)
+        self.assertIn("## Privilege escalation", md)
+
+    def test_terminal_no_color_when_not_tty(self):
+        out = report.terminal(self.findings, stream=io.StringIO())
+        self.assertNotIn("\033[", out)
+
+    def test_empty(self):
+        self.assertIn("No privilege-escalation", report.terminal([], stream=io.StringIO()))
+
+
+class TestCli(unittest.TestCase):
+    def test_section_mode_exit_code(self):
+        import contextlib
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            rc = main(["--section", "sudo", os.path.join(FIX, "..", "fixtures", "boot2root.txt")])
+        # boot2root fixture's sudo section alone still yields a firm critical -> exit 1
+        self.assertEqual(rc, 1)
+
+    def test_bundle_json(self):
+        import contextlib
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            main([os.path.join(FIX, "boot2root.txt"), "-f", "json"])
+        self.assertIn("writable-passwd", buf.getvalue())
+
+    def test_min_filter(self):
+        import contextlib
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            main([os.path.join(FIX, "boot2root.txt"), "--min", "critical", "-f", "json"])
+        self.assertNotIn("MEDIUM", buf.getvalue())
+        self.assertNotIn("group-adm", buf.getvalue())
+
+
+if __name__ == "__main__":
+    unittest.main()

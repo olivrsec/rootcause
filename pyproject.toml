@@ -1,0 +1,29 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "rootcause"
+version = "0.1.0"
+description = "Offline Linux privilege-escalation analyzer for boot2root and post-exploitation."
+readme = "README.md"
+requires-python = ">=3.8"
+license = { text = "MIT" }
+authors = [{ name = "olivrsec" }]
+keywords = ["security", "privilege-escalation", "ctf", "boot2root", "pentest", "gtfobins"]
+classifiers = [
+  "Environment :: Console",
+  "Intended Audience :: Information Technology",
+  "Topic :: Security",
+  "Programming Language :: Python :: 3",
+]
+dependencies = []
+
+[project.urls]
+Homepage = "https://github.com/olivrsec/rootcause"
+
+[project.scripts]
+rootcause = "rootcause.cli:main"
+
+[tool.setuptools]
+packages = ["rootcause"]

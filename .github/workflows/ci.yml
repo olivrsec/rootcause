@@ -1,0 +1,25 @@
+name: ci
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python: ["3.8", "3.11", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Tests (zero dependencies)
+        run: python -m unittest discover -s tests -v
+      - name: Build single-file bundle
+        run: |
+          make bundle
+          ./dist/rootcause.pyz tests/fixtures/boot2root.txt --min high
+      - name: collect.sh is valid shell
+        run: sh -n collect.sh
