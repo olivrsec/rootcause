@@ -129,6 +129,10 @@ class TestSudoCorrelation(unittest.TestCase):
         self.assertIn("sudo-custom-run.sh", got)
         self.assertNotIn("sudo-writable-run.sh", got)
 
+    def test_bare_binary_name_matches(self):
+        # some sudoers list a bare name rather than a full path
+        self.assertIn("sudo-gtfo-vim", self._ids("(root) NOPASSWD: vim"))
+
     def test_bash_env_and_pythonpath(self):
         got = ids(analyze(build_evidence({"sudo":
               "Matching Defaults entries:\n    env_keep+=\"BASH_ENV PYTHONPATH\""})))

@@ -53,7 +53,8 @@ def rule_sudo(ev: dict) -> list[Finding]:
                     refs=["https://gtfobins.github.io/gtfobins/bash/"]))
                 continue
             path = cmd.split()[0] if cmd and cmd != "ALL" else cmd
-            exploit = gtfobins.lookup(path, "sudo") if path.startswith("/") else None
+            # match GTFOBins by full path or by a bare binary name (some sudoers use either)
+            exploit = gtfobins.lookup(path, "sudo") if path and path != "ALL" else None
             base = _basename(path)
             if exploit:
                 note = []
