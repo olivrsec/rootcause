@@ -15,7 +15,9 @@ dist/rootcause.pyz: rootcause/*.py
 	@mkdir -p build/app dist
 	@rm -rf build/app/rootcause
 	@cp -r rootcause build/app/rootcause
-	$(PY) -m zipapp build/app -m "rootcause.cli:main" -p "/usr/bin/env python3" -o dist/rootcause.pyz
+	@# a real __main__ so the process exit code is main()'s return, not always 0
+	@printf 'from rootcause.cli import main\nraise SystemExit(main())\n' > build/app/__main__.py
+	$(PY) -m zipapp build/app -p "/usr/bin/env python3" -o dist/rootcause.pyz
 	@echo "built dist/rootcause.pyz  (run: ./dist/rootcause.pyz tests/fixtures/boot2root.txt)"
 
 install:

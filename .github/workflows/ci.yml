@@ -20,9 +20,14 @@ jobs:
           python-version: ${{ matrix.python }}
       - name: Tests (zero dependencies)
         run: python -m unittest discover -s tests -v
-      - name: Build single-file bundle
+      - name: Build single-file bundle and check exit codes
         run: |
           make bundle
-          ./dist/rootcause.pyz tests/fixtures/boot2root.txt --min high
+          # a firm critical/high path must make the bundle exit 1 ...
+          if ./dist/rootcause.pyz tests/fixtures/boot2root.txt --min high >/dev/null; then
+            echo "expected exit 1 on findings"; exit 1
+          fi
+          # ... and a clean box must exit 0
+          ./dist/rootcause.pyz tests/fixtures/clean.txt >/dev/null
       - name: collect.sh is valid shell
         run: sh -n collect.sh
