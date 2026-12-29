@@ -20,6 +20,10 @@ dist/rootcause.pyz: rootcause/*.py
 
 install:
 	$(PY) -m pip install .
+	@install -Dm644 docs/rootcause.1 "$(DESTDIR)$(PREFIX)/share/man/man1/rootcause.1" 2>/dev/null \
+		&& echo "installed man page" || echo "man page: skipped (set PREFIX to install it)"
+
+PREFIX ?= /usr/local
 
 # Regenerate the README screenshot from the example bundle.
 shot:

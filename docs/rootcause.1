@@ -1,0 +1,63 @@
+.TH ROOTCAUSE 1 "2026" "rootcause 0.2.0" "User Commands"
+.SH NAME
+rootcause \- offline Linux privilege-escalation analyzer
+.SH SYNOPSIS
+.B rootcause
+[\fIFILE\fR] [\fB\-f\fR \fIformat\fR] [\fB\-\-section\fR \fINAME\fR]
+[\fB\-\-min\fR \fIseverity\fR] [\fB\-\-color\fR \fIwhen\fR]
+.SH DESCRIPTION
+.B rootcause
+reads enumeration output collected from a Linux host and prints a ranked,
+explained list of privilege-escalation paths, each with the command to run.
+It never executes anything, never makes a network connection, and never needs
+root: it only reasons over text you already gathered. Reads \fIFILE\fR, or
+standard input when no file is given.
+.PP
+The expected input is a bundle produced by \fBcollect.sh\fR, whose sections are
+delimited by lines of the form \fB=== ROOTCAUSE SECTION: \fIname\fB ===\fR. A
+single command's output can be analyzed on its own with \fB\-\-section\fR.
+.SH OPTIONS
+.TP
+.BR \-f ", " \-\-format " " \fItext\fR|\fIjson\fR|\fImd\fR
+Output format. Default \fItext\fR. \fImd\fR is Markdown suitable for a writeup.
+.TP
+.BR \-\-section " " \fINAME\fR
+Treat all input as one section's raw output, e.g. \fB\-\-section sudo\fR for the
+output of \fBsudo \-l\fR. Valid names: id, groups, sudo, suid, sgid, caps,
+crontab, writable, nfs, passwd, kernel, sudover, creds.
+.TP
+.BR \-\-min " " \fIseverity\fR
+Hide findings below this severity (critical, high, medium, low, info).
+.TP
+.BR \-\-color " " \fIauto\fR|\fIalways\fR|\fInever\fR
+Colorize the terminal report. Default \fIauto\fR (only on a terminal).
+.TP
+.BR \-V ", " \-\-version
+Print the version and exit.
+.SH EXIT STATUS
+.TP
+.B 0
+No firm critical or high path was found.
+.TP
+.B 1
+At least one firm critical/high escalation path was found.
+.TP
+.B 2
+Usage error (e.g. no section markers and no \fB\-\-section\fR).
+.SH EXAMPLES
+.TP
+Collect on the target and analyze on your machine:
+.EX
+\&./collect.sh > ev.txt
+rootcause ev.txt \-\-min high
+.EE
+.TP
+Analyze a single command's output:
+.EX
+sudo \-l | rootcause \-\-section sudo
+.EE
+.SH SECURITY
+Use only on systems you are authorized to test. Payload knowledge is derived
+from GTFOBins (CC BY 3.0).
+.SH SEE ALSO
+Project page: https://github.com/olivrsec/rootcause
