@@ -99,6 +99,7 @@ Known system SUIDs (`su`, `mount`, `passwd`, …) are suppressed so the report s
 - `report.py` — terminal, JSON, and Markdown output.
 
 Every rule is a small pure function with a fixture test. Run `make test`.
+Architecture and how to add a binary or a check: [docs/DESIGN.md](docs/DESIGN.md).
 
 ## Limits
 
