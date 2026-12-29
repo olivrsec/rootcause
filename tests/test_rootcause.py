@@ -105,6 +105,31 @@ class TestEngineFixture(unittest.TestCase):
         self.assertIn("kernel-dirtypipe", self.ids)
 
 
+class TestSudoCorrelation(unittest.TestCase):
+    def _ids(self, sudo, writable=""):
+        return ids(analyze(build_evidence({"sudo": sudo, "writable": writable})))
+
+    def test_writable_sudo_script_is_critical(self):
+        got = self._ids("(root) NOPASSWD: /opt/run.sh", "/opt/run.sh")
+        self.assertIn("sudo-writable-run.sh", got)
+        self.assertNotIn("sudo-custom-run.sh", got)
+
+    def test_dir_writable_counts(self):
+        self.assertIn("sudo-writable-run.sh",
+                      self._ids("(root) NOPASSWD: /opt/run.sh", "/opt"))
+
+    def test_non_writable_sudo_script_is_review_only(self):
+        got = self._ids("(root) NOPASSWD: /opt/run.sh", "/somewhere/else")
+        self.assertIn("sudo-custom-run.sh", got)
+        self.assertNotIn("sudo-writable-run.sh", got)
+
+    def test_bash_env_and_pythonpath(self):
+        got = ids(analyze(build_evidence({"sudo":
+              "Matching Defaults entries:\n    env_keep+=\"BASH_ENV PYTHONPATH\""})))
+        self.assertIn("sudo-bash-env", got)
+        self.assertIn("sudo-env-pythonpath", got)
+
+
 class TestNoFalsePositives(unittest.TestCase):
     def test_clean_box_has_no_findings(self):
         findings = analyze(build_evidence(parse.split_bundle(load("clean.txt"))))
