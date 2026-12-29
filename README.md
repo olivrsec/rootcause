@@ -8,6 +8,8 @@ It is the opposite of a scanner: it **never runs anything, never connects anywhe
 never needs root**. It only reads text you already collected and reasons over it. That
 makes it safe to run on your own machine against output you pasted from a target.
 
+![rootcause analyzing a boot2root box](docs/demo.svg)
+
 ```
 $ ./collect.sh | rootcause
 rootcause: 4 findings   (2 critical  1 high  1 medium)

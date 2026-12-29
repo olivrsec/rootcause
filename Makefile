@@ -21,5 +21,12 @@ dist/rootcause.pyz: rootcause/*.py
 install:
 	$(PY) -m pip install .
 
+# Regenerate the README screenshot from the example bundle.
+shot:
+	@mkdir -p docs
+	$(PY) -m rootcause tests/fixtures/boot2root.txt --color always --min high \
+		| $(PY) scripts/termshot.py > docs/demo.svg
+	@echo "wrote docs/demo.svg"
+
 clean:
 	rm -rf build dist *.egg-info rootcause/__pycache__ tests/__pycache__ .coverage

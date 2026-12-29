@@ -165,6 +165,14 @@ class TestCli(unittest.TestCase):
         self.assertNotIn("MEDIUM", buf.getvalue())
         self.assertNotIn("group-adm", buf.getvalue())
 
+    def test_color_flag(self):
+        import contextlib
+        for mode, present in (("always", True), ("never", False)):
+            buf = io.StringIO()
+            with contextlib.redirect_stdout(buf):
+                main([os.path.join(FIX, "boot2root.txt"), "--color", mode])
+            self.assertEqual("\033[" in buf.getvalue(), present)
+
 
 if __name__ == "__main__":
     unittest.main()

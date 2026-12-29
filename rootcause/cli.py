@@ -29,6 +29,8 @@ def main(argv: list[str] | None = None) -> int:
                     help="treat the whole input as one section's raw output (e.g. --section sudo)")
     ap.add_argument("--min", choices=["critical", "high", "medium", "low", "info"],
                     default="info", help="hide findings below this severity")
+    ap.add_argument("--color", choices=["auto", "always", "never"], default="auto",
+                    help="colorize the terminal report (default: auto = only on a tty)")
     ap.add_argument("-V", "--version", action="version", version=f"rootcause {__version__}")
     args = ap.parse_args(argv)
 
@@ -47,7 +49,8 @@ def main(argv: list[str] | None = None) -> int:
     cutoff = order.index(args.min)
     findings = [f for f in findings if order.index(f.severity) <= cutoff]
 
-    sys.stdout.write(render(findings, args.format))
+    color = {"always": True, "never": False, "auto": None}[args.color]
+    sys.stdout.write(render(findings, args.format, color=color))
     # exit 1 when there is at least one firm critical/high path, so scripts can branch
     return 1 if any(f.severity in ("critical", "high") and f.confidence == "firm"
                     for f in findings) else 0

@@ -16,9 +16,10 @@ def _use_color(stream) -> bool:
     return hasattr(stream, "isatty") and stream.isatty()
 
 
-def terminal(findings: list[Finding], stream=None) -> str:
+def terminal(findings: list[Finding], stream=None, color=None) -> str:
     stream = stream or sys.stdout
-    color = _use_color(stream)
+    if color is None:
+        color = _use_color(stream)
 
     def c(text, col):
         return f"{col}{text}{_RESET}" if color else text
@@ -75,9 +76,9 @@ def markdown(findings: list[Finding]) -> str:
     return "\n".join(out) + "\n"
 
 
-def render(findings: list[Finding], fmt: str, stream=None) -> str:
+def render(findings: list[Finding], fmt: str, stream=None, color=None) -> str:
     if fmt == "json":
         return to_json(findings)
     if fmt in ("md", "markdown"):
         return markdown(findings)
-    return terminal(findings, stream)
+    return terminal(findings, stream, color)
