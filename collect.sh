@@ -50,6 +50,9 @@ section sudover
 sudo --version 2>/dev/null | head -1
 
 section creds
+# a readable password store is an instant win
+[ -r /etc/shadow ] && echo /etc/shadow
+[ -r /etc/sudoers ] && echo /etc/sudoers
 # readable secrets a low-priv user often finds (paths only, never contents)
 find /home /root /var/www /opt /etc -type f -readable 2>/dev/null \( \
   -name 'id_rsa' -o -name 'id_dsa' -o -name 'id_ecdsa' -o -name 'id_ed25519' \

@@ -136,6 +136,13 @@ class TestSudoCorrelation(unittest.TestCase):
         self.assertIn("sudo-env-pythonpath", got)
 
 
+class TestCreds(unittest.TestCase):
+    def test_readable_shadow(self):
+        got = ids(analyze(build_evidence({"creds": "/etc/shadow\n/home/x/.ssh/id_rsa"})))
+        self.assertIn("readable-shadow", got)
+        self.assertIn("cred-key-id_rsa", got)
+
+
 class TestNoFalsePositives(unittest.TestCase):
     def test_clean_box_has_no_findings(self):
         findings = analyze(build_evidence(parse.split_bundle(load("clean.txt"))))
