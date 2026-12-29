@@ -105,6 +105,12 @@ class TestEngineFixture(unittest.TestCase):
         self.assertIn("kernel-dirtypipe", self.ids)
 
 
+class TestNoFalsePositives(unittest.TestCase):
+    def test_clean_box_has_no_findings(self):
+        findings = analyze(build_evidence(parse.split_bundle(load("clean.txt"))))
+        self.assertEqual(findings, [], [f.id for f in findings])
+
+
 class TestSudoVersion(unittest.TestCase):
     def _ids(self, ver):
         return ids(analyze(build_evidence({"sudover": f"Sudo version {ver}"})))

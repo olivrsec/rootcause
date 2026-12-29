@@ -116,9 +116,10 @@ def rule_suid(ev: dict) -> list[Finding]:
                 refs=[GTFO.format(gtfobins.normalise(path))]))
         elif base == "pkexec":
             out.append(Finding(
-                id="suid-pkexec", title="SUID pkexec — likely PwnKit (CVE-2021-4034)",
-                severity="high", confidence="likely",
-                summary="pkexec is SUID; unpatched versions give instant root via PwnKit.",
+                id="suid-pkexec", title="SUID pkexec — check for PwnKit (CVE-2021-4034)",
+                severity="high", confidence="possible",
+                summary="pkexec is SUID. Unpatched versions (polkit < 0.120, most distros before Jan 2022) "
+                        "give instant root via PwnKit; confirm the version before relying on it.",
                 commands=["# build & run: https://github.com/ly4k/PwnKit",
                           "curl -L -o PwnKit https://github.com/ly4k/PwnKit/releases/latest/download/PwnKit; chmod +x PwnKit; ./PwnKit"],
                 notes=["Check the version is vulnerable (polkit < 0.120 on most distros before Jan 2022)."],
@@ -148,6 +149,11 @@ def _is_default_suid(path: str) -> bool:
     return _basename(path) in DEFAULT_SUID
 
 
+# Capabilities worth a look beyond cap_setuid/cap_dac_* (which are handled above).
+DANGEROUS_CAPS = ("cap_setgid", "cap_chown", "cap_fowner", "cap_sys_admin",
+                  "cap_sys_ptrace", "cap_sys_module")
+
+
 def rule_caps(ev: dict) -> list[Finding]:
     out: list[Finding] = []
     for path, caps in ev.get("caps", []) or []:
@@ -167,12 +173,13 @@ def rule_caps(ev: dict) -> list[Finding]:
                 severity="high", confidence="likely",
                 summary=f"{path} can bypass file permission checks; read /etc/shadow or write a root file.",
                 notes=["cap_dac_read_search reads any file; cap_dac_override also writes."]))
-        elif "cap_setuid" not in caps:
+        elif any(c in caps for c in DANGEROUS_CAPS):
             out.append(Finding(
                 id=f"cap-other-{base}", title=f"Capability {caps} on {base}",
                 severity="medium", confidence="possible",
                 summary=f"{path} has {caps}; check GTFOBins for a capability escalation.",
                 refs=[GTFO.format(gtfobins.normalise(path))]))
+        # benign caps (cap_net_raw on ping, cap_net_bind_service, ...) are ignored
     return out
 
 

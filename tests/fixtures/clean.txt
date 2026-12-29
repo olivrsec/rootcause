@@ -1,0 +1,33 @@
+
+=== ROOTCAUSE SECTION: id ===
+uid=1000(alice) gid=1000(alice) groups=1000(alice),100(users)
+
+=== ROOTCAUSE SECTION: sudo ===
+Sorry, user alice may not run sudo on host.
+
+=== ROOTCAUSE SECTION: suid ===
+/usr/bin/su
+/usr/bin/mount
+/usr/bin/umount
+/usr/bin/passwd
+/usr/bin/chsh
+/usr/bin/chfn
+/usr/bin/newgrp
+/usr/bin/gpasswd
+/usr/lib/openssh/ssh-keysign
+/usr/bin/fusermount3
+
+=== ROOTCAUSE SECTION: caps ===
+/usr/bin/ping cap_net_raw=ep
+
+=== ROOTCAUSE SECTION: crontab ===
+# m h dom mon dow user command
+17 *	* * *	root    cd / && run-parts --report /etc/cron.hourly
+
+=== ROOTCAUSE SECTION: writable ===
+
+=== ROOTCAUSE SECTION: sudover ===
+Sudo version 1.9.15p5
+
+=== ROOTCAUSE SECTION: kernel ===
+Linux host 6.8.0-45-generic #45-Ubuntu SMP x86_64 GNU/Linux
