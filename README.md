@@ -32,7 +32,7 @@ pentest, after you land a shell through the app.
 
 ## Install
 
-Zero dependencies, pure Python 3.8+. Three ways:
+Zero dependencies, pure Python 3.9+. Three ways:
 
 ```sh
 # 1. single file — drop it anywhere, even on the target

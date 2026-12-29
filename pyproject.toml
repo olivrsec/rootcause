@@ -7,7 +7,7 @@ name = "rootcause"
 version = "0.1.0"
 description = "Offline Linux privilege-escalation analyzer for boot2root and post-exploitation."
 readme = "README.md"
-requires-python = ">=3.8"
+requires-python = ">=3.9"
 license = { text = "MIT" }
 authors = [{ name = "olivrsec" }]
 keywords = ["security", "privilege-escalation", "ctf", "boot2root", "pentest", "gtfobins"]
