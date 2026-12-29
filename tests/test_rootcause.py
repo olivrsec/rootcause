@@ -156,6 +156,14 @@ class TestPspyAndLdPreload(unittest.TestCase):
         self.assertIn("writable-ld-preload",
                       ids(analyze(build_evidence({"writable": "/etc/ld.so.preload"}))))
 
+    def test_writable_cron_file_and_profile(self):
+        self.assertIn("writable-cron-crontab",
+                      ids(analyze(build_evidence({"writable": "/etc/crontab"}))))
+        self.assertIn("writable-cron-cron.d",
+                      ids(analyze(build_evidence({"writable": "/etc/cron.d"}))))
+        self.assertIn("writable-profile-backup.sh",
+                      ids(analyze(build_evidence({"writable": "/etc/profile.d/backup.sh"}))))
+
     def test_findings_deduped_by_id(self):
         ev = build_evidence({"crontab": "* * * * * root tar czf /b *",
                              "pspy": "CMD: UID=0 PID=1 | tar czf /b *"})
