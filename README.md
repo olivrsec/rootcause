@@ -81,8 +81,8 @@ Exit code is `1` when there is at least one firm critical/high path, so you can 
 | sudo version | Baron Samedit (CVE-2021-3156) |
 | SUID / SGID | GTFOBins SUID escapes, PwnKit (`pkexec`), unusual custom SUID binaries |
 | Capabilities | `cap_setuid`, `cap_dac_read_search`/`override` |
-| Cron | writable root-run scripts, wildcard injection (`tar *`), writable PATH |
-| Writable files | `/etc/passwd`, `/etc/shadow`, `/etc/sudoers*`, systemd units |
+| Cron / pspy | writable root-run scripts, wildcard injection (`tar *`); reads `pspy` output too |
+| Writable files | `/etc/passwd`, `/etc/shadow`, `/etc/sudoers*`, `/etc/ld.so.preload`, systemd units |
 | Credentials | readable SSH private keys, `.env` / config files |
 | Group membership | `docker`, `lxd`, `disk`, `adm` |
 | NFS | `no_root_squash` exports |

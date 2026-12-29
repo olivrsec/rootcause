@@ -117,6 +117,16 @@ def parse_kernel(text: str) -> str | None:
     return m.group(1) if m else None
 
 
+def parse_pspy(text: str) -> list[str]:
+    """pspy lines -> commands run as root. `... CMD: UID=0 PID=42 | /bin/bash /x.sh`."""
+    out = []
+    for line in text.splitlines():
+        m = re.search(r"\bUID=0\b.*?\|\s*(.+?)\s*$", line)
+        if m:
+            out.append(m.group(1))
+    return out
+
+
 def parse_sudover(text: str) -> str | None:
     """`Sudo version 1.8.31` -> 1.8.31 (keeps a trailing patch like 1.9.5p2)."""
     m = re.search(r"version\s+(\d+\.\d+\.\d+\w*)", text, re.I)
@@ -140,4 +150,5 @@ SINGLE_PARSERS = {
     "kernel": parse_kernel,
     "sudover": parse_sudover,
     "creds": parse_lines,
+    "pspy": parse_pspy,
 }

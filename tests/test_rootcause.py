@@ -136,6 +136,33 @@ class TestSudoCorrelation(unittest.TestCase):
         self.assertIn("sudo-env-pythonpath", got)
 
 
+class TestPspyAndLdPreload(unittest.TestCase):
+    def test_pspy_parse(self):
+        lines = parse.parse_pspy(
+            "2024/01/01 12:00:01 CMD: UID=0    PID=1 | /bin/bash /opt/x.sh\n"
+            "2024/01/01 12:00:02 CMD: UID=1000 PID=2 | /usr/bin/pspy64\n")
+        self.assertEqual(lines, ["/bin/bash /opt/x.sh"])  # only UID=0
+
+    def test_pspy_feeds_cron_rules(self):
+        ev = build_evidence({
+            "pspy": "CMD: UID=0 PID=1 | /bin/bash /opt/x.sh\n"
+                    "CMD: UID=0 PID=2 | cd /opt && tar czf /b.tgz *\n",
+            "writable": "/opt/x.sh"})
+        got = ids(analyze(ev))
+        self.assertIn("cron-writable-x.sh", got)   # writable script seen via pspy
+        self.assertIn("cron-wildcard-tar", got)
+
+    def test_ld_preload_writable(self):
+        self.assertIn("writable-ld-preload",
+                      ids(analyze(build_evidence({"writable": "/etc/ld.so.preload"}))))
+
+    def test_findings_deduped_by_id(self):
+        ev = build_evidence({"crontab": "* * * * * root tar czf /b *",
+                             "pspy": "CMD: UID=0 PID=1 | tar czf /b *"})
+        hits = [f for f in analyze(ev) if f.id == "cron-wildcard-tar"]
+        self.assertEqual(len(hits), 1)
+
+
 class TestCreds(unittest.TestCase):
     def test_readable_shadow(self):
         got = ids(analyze(build_evidence({"creds": "/etc/shadow\n/home/x/.ssh/id_rsa"})))
