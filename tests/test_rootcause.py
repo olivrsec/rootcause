@@ -38,6 +38,12 @@ class TestGtfobins(unittest.TestCase):
         self.assertIn("/usr/bin/find", cmd)
         self.assertIsNone(gtfobins.lookup("/usr/bin/nosuchbin", "suid"))
 
+    def test_read_primitive_titled_accurately(self):
+        fs = analyze(build_evidence({"sudo": "(root) NOPASSWD: /usr/bin/cat"}))
+        f = next(x for x in fs if x.id == "sudo-gtfo-cat")
+        self.assertIn("read any file", f.title)
+        self.assertNotIn("root shell", f.title)
+
 
 class TestParse(unittest.TestCase):
     def test_sudo_entries(self):

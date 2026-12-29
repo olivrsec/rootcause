@@ -57,15 +57,21 @@ def rule_sudo(ev: dict) -> list[Finding]:
             base = _basename(path)
             if exploit:
                 note = []
-                if base in gtfobins.WRITE_PRIMITIVE:
-                    note.append("This gives a file read/write as root, not a direct shell.")
+                if base in gtfobins.READ_PRIMITIVE:
+                    outcome, verb = "read any file as root", "read root-only files"
+                    note.append("Not a shell: it dumps /etc/shadow to crack — or point it at a "
+                                "root-only flag or SSH key.")
+                elif base in gtfobins.WRITE_PRIMITIVE:
+                    outcome, verb = "write files as root", "write root-owned files"
+                else:
+                    outcome, verb = "root shell", "spawn a root shell"
                 if gtfobins.normalise(path) in gtfobins.HINTS:
                     note.append(gtfobins.HINTS[gtfobins.normalise(path)])
                 note.append(f"The sudo rule shown is `{cmd}` — keep its path/args.")
                 out.append(Finding(
-                    id=f"sudo-gtfo-{base}", title=f"sudo {base} -> root shell (GTFOBins)",
+                    id=f"sudo-gtfo-{base}", title=f"sudo {base} -> {outcome} (GTFOBins)",
                     severity="critical" if runas_root else "high", confidence=conf,
-                    summary=f"You may run {path} via sudo{pw}; {base} can spawn a root shell.",
+                    summary=f"You may run {path} via sudo{pw}; {base} can {verb}.",
                     commands=[exploit], notes=note,
                     refs=[GTFO.format(gtfobins.normalise(path))]))
             elif path.startswith("/") and (path in writable or _dir_writable(path, writable)):
