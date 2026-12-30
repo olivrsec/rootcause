@@ -1,6 +1,7 @@
 """Zero-dependency test suite: run with `python3 -m unittest -v`."""
 import io
 import os
+import time
 import unittest
 
 from rootcause import gtfobins, parse, report
@@ -322,6 +323,43 @@ class TestCaps(unittest.TestCase):
         # a custom cap_setuid binary isn't on GTFOBins; don't emit a 404 reference
         f = self._find("/opt/pycap cap_setuid=ep")
         self.assertEqual(f.refs, [])
+
+
+class TestFuzzRobustness(unittest.TestCase):
+    """Pasted enum output is arbitrary text: parsing must never crash or hang."""
+
+    # pathological inputs a real paste (or a hostile target) could contain
+    BATTERY = [
+        "",
+        "\n" * 1000,
+        "A" * 1_000_000,                       # one huge line, no newline
+        "\n".join("x" * 50 for _ in range(50000)),  # many lines
+        "(" * 100_000,                         # unbalanced parens (sudo entries)
+        "{" * 100_000 + "}" * 100_000,         # braces (gtfobins templates)
+        "\\" * 100_000,                        # backslashes (line-wrap folding)
+        " " * 500_000 + "===",                 # whitespace flood before a marker
+        "CMD: UID=0 PID=1 | " + "a" * 500_000 + " " * 200_000,  # pspy trailing run
+        'env_keep+="' + ("X " * 100_000) + '"',                  # huge env_keep
+        "\n".join("(" + "A" * 100 + ") " + "B" * 100 + ", " * 20 for _ in range(1000)),
+        "=== ROOTCAUSE SECTION: sudo ===\r\n(root) NOPASSWD: /usr/bin/find\r\n",  # CRLF
+        "=== ROOTCAUSE SECTION: " + " " * 500_000,               # marker, no close
+        "\x00\xff\xfe binary \x80\x81 bytes � null",        # control/replacement chars
+        "‮​\U0001f4a9 unicode " * 10000,               # RTL override, ZWSP, emoji
+    ]
+
+    def test_every_parser_survives_battery(self):
+        start = time.monotonic()
+        for name, fn in parse.SINGLE_PARSERS.items():
+            for data in self.BATTERY:
+                fn(data)  # must not raise
+        # whole pipeline, as a bundle and as a single --section
+        for data in self.BATTERY:
+            analyze(build_evidence(parse.split_bundle(data)))
+            for name in parse.SINGLE_PARSERS:
+                analyze(build_evidence({name: data}))
+        elapsed = time.monotonic() - start
+        # generous bound: a ReDoS/superlinear regression would blow past this
+        self.assertLess(elapsed, 10.0, f"parsing the battery took {elapsed:.1f}s")
 
 
 class TestNoFalsePositives(unittest.TestCase):
