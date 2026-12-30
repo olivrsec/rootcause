@@ -405,6 +405,27 @@ def rule_groups(ev: dict) -> list[Finding]:
     return out
 
 
+def rule_path(ev: dict) -> list[Finding]:
+    raw = ev.get("path")
+    if not raw or not isinstance(raw, str):
+        return []
+    parts = raw.split(":")
+    bad = [p for p in parts if p in ("", ".") or not p.startswith("/")]
+    if not bad:
+        return []
+    shown = ", ".join(repr(p) for p in bad)
+    return [Finding(
+        id="path-writable-entry", title="$PATH has a current-directory or relative entry",
+        severity="medium", confidence="possible",
+        summary=f"Your PATH contains {shown} (an empty entry and '.' both mean the current directory). "
+                "If a SUID binary or a root cron job calls a command by its bare name, drop a matching "
+                "file in a directory you control to run it as root.",
+        commands=["# cd to the dir the privileged program runs in, then:",
+                  "echo 'cp /bin/bash /tmp/rootbash; chmod 4755 /tmp/rootbash' > <command-name>",
+                  "chmod +x <command-name>   # trigger the SUID/cron, then: /tmp/rootbash -p"],
+        notes=["Only exploitable if a privileged program calls a command without a full path."])]
+
+
 def rule_nfs(ev: dict) -> list[Finding]:
     out: list[Finding] = []
     for line in ev.get("nfs", []) or []:
@@ -508,7 +529,7 @@ def rule_creds(ev: dict) -> list[Finding]:
 
 
 RULES = [rule_sudo, rule_sudo_version, rule_suid, rule_caps, rule_writable, rule_cron,
-         rule_groups, rule_nfs, rule_creds, rule_kernel]
+         rule_groups, rule_nfs, rule_creds, rule_kernel, rule_path]
 
 
 def analyze(ev: dict) -> list[Finding]:

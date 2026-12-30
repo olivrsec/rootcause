@@ -157,4 +157,5 @@ SINGLE_PARSERS = {
     "sudover": parse_sudover,
     "creds": parse_lines,
     "pspy": parse_pspy,
+    "path": lambda t: t.strip(),
 }

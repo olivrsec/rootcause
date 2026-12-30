@@ -59,6 +59,9 @@ find /home /root /var/www /opt /etc -type f -readable 2>/dev/null \( \
   -o -name '*.pem' -o -name '.env' -o -name 'wp-config.php' -o -name '*.kdbx' \
   -o -name 'credentials' -o -name '.netrc' \) 2>/dev/null
 
+section path
+echo "$PATH"
+
 section nfs
 cat /etc/exports 2>/dev/null
 

@@ -200,6 +200,19 @@ class TestPspyAndLdPreload(unittest.TestCase):
         self.assertEqual(len(hits), 1)
 
 
+class TestPath(unittest.TestCase):
+    def _ids(self, p):
+        return ids(analyze(build_evidence({"path": p})))
+
+    def test_dot_and_empty_flagged(self):
+        self.assertIn("path-writable-entry", self._ids("/usr/bin:.:/bin"))
+        self.assertIn("path-writable-entry", self._ids("/usr/bin::/bin"))   # empty = cwd
+        self.assertIn("path-writable-entry", self._ids("relative/bin:/usr/bin"))
+
+    def test_normal_path_quiet(self):
+        self.assertEqual(self._ids("/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"), set())
+
+
 class TestGroups(unittest.TestCase):
     def _ids(self, groups):
         return ids(analyze(build_evidence({"id": f"uid=1000(x) groups=1000(x),{groups}"})))
