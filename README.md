@@ -77,7 +77,7 @@ Exit code is `1` when there is at least one firm critical/high path, so you can 
 
 | Area | Examples |
 |------|----------|
-| `sudo -l` | GTFOBins escapes, `(ALL) ALL`, NOPASSWD, `LD_PRELOAD`/`env_keep`, `SETENV` |
+| `sudo -l` | GTFOBins escapes, `(ALL) ALL`, NOPASSWD, `LD_PRELOAD`/`env_keep`, `SETENV`, `sudoedit` (CVE-2023-22809) |
 | sudo version | Baron Samedit (CVE-2021-3156) |
 | SUID / SGID | GTFOBins SUID escapes, PwnKit (`pkexec`), unusual custom SUID binaries |
 | Capabilities | `cap_setuid`, `cap_dac_read_search`/`override` |
