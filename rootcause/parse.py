@@ -58,13 +58,15 @@ def parse_sudo(text: str) -> dict:
 
     entries: list[dict] = []
     last: dict | None = None
-    for line in text.splitlines():
-        line = line.strip()
-        if line.endswith("\\"):           # explicit line continuation
-            line = line[:-1].strip()
-        if line.startswith("("):
-            m = re.match(r"\(([^)]*)\)\s*(.*)", line)
+    expect_more = False  # previous line ended with ',' or '\', so a wrap follows
+    for raw in text.splitlines():
+        stripped = raw.strip()
+        cont = stripped[:-1].strip() if stripped.endswith("\\") else stripped
+        wrapped = stripped.endswith("\\") or cont.endswith(",")
+        if cont.startswith("("):
+            m = re.match(r"\(([^)]*)\)\s*(.*)", cont)
             if not m:
+                expect_more = False
                 continue
             runas, rest = m.group(1).strip(), m.group(2).strip()
             nopasswd = False
@@ -75,9 +77,13 @@ def parse_sudo(text: str) -> dict:
             commands = [c.strip() for c in rest.split(",") if c.strip()]
             last = {"runas": runas, "nopasswd": nopasswd, "commands": commands}
             entries.append(last)
-        elif last is not None and line.startswith("/"):
+            expect_more = wrapped
+        elif last is not None and expect_more and cont:
             # a wrapped continuation of the previous entry's command list
-            last["commands"] += [c.strip() for c in line.split(",") if c.strip()]
+            last["commands"] += [c.strip() for c in cont.split(",") if c.strip()]
+            expect_more = wrapped
+        else:
+            expect_more = False
     return {"defaults": defaults, "entries": entries}
 
 

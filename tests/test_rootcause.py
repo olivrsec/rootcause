@@ -71,6 +71,17 @@ class TestParse(unittest.TestCase):
             "        /usr/bin/less\n")
         self.assertEqual(s["entries"][0]["commands"],
                          ["/usr/bin/vim", "/usr/bin/find", "/usr/bin/less"])
+        # a backslash wrap, and a bare-name command (sudoedit) on the next line
+        s2 = parse.parse_sudo(
+            "    (root) NOPASSWD: /usr/bin/gcc, \\\n        sudoedit /etc/nginx.conf\n")
+        self.assertEqual(s2["entries"][0]["commands"],
+                         ["/usr/bin/gcc", "sudoedit /etc/nginx.conf"])
+
+    def test_sudo_two_entries_not_merged(self):
+        # without a trailing comma/backslash, separate lines stay separate entries
+        s = parse.parse_sudo("    (root) /usr/bin/a\n    (bob) /usr/bin/b\n")
+        self.assertEqual(len(s["entries"]), 2)
+        self.assertEqual(s["entries"][0]["commands"], ["/usr/bin/a"])
 
     def test_suid_find_and_ls(self):
         self.assertEqual(parse.parse_suid("/usr/bin/find\n/bin/bash\n"),
