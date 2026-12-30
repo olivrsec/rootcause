@@ -10,20 +10,6 @@ makes it safe to run on your own machine against output you pasted from a target
 
 ![rootcause analyzing a boot2root box](docs/demo.svg)
 
-```
-$ ./collect.sh | rootcause
-rootcause: 4 findings   (2 critical  1 high  1 medium)
-
-1. [CRITICAL] sudo find -> root shell (GTFOBins)  (firm)
-   You may run /usr/bin/find via sudo; find can spawn a root shell.
-   ! The sudo rule shown is `/usr/bin/find` — keep its path/args.
-      $ sudo /usr/bin/find . -exec /bin/sh \; -quit
-   see https://gtfobins.github.io/gtfobins/find/
-
-2. [HIGH] sudo preserves LD_PRELOAD -> root shell  (firm)
-   ...
-```
-
 ## Why
 
 On a boot2root, enumeration is easy; the hard part is looking at a wall of `sudo -l`,
@@ -79,12 +65,13 @@ Exit code is `1` when there is at least one firm critical/high path, so you can 
 |------|----------|
 | `sudo -l` | GTFOBins escapes, `(ALL) ALL`, NOPASSWD, `LD_PRELOAD`/`env_keep`, `SETENV`, `sudoedit` (CVE-2023-22809) |
 | sudo version | Baron Samedit (CVE-2021-3156) |
-| SUID / SGID | GTFOBins SUID escapes, PwnKit (`pkexec`), unusual custom SUID binaries |
+| SUID | GTFOBins SUID escapes, PwnKit (`pkexec`), unusual custom SUID binaries |
 | Capabilities | `cap_setuid`, `cap_dac_read_search`/`override` |
 | Cron / pspy | writable root-run scripts, wildcard injection (`tar *`); reads `pspy` output too |
-| Writable files | `/etc/passwd`, `/etc/shadow`, `/etc/sudoers*`, `/etc/ld.so.preload`, systemd units |
-| Credentials | readable SSH private keys, `.env` / config files |
-| Group membership | `docker`, `lxd`, `disk`, `adm` |
+| `$PATH` | relative, `.`, or empty entries that let you hijack a SUID or root-cron command |
+| Writable files | `/etc/passwd`, `/etc/shadow`, `/etc/sudoers*`, `/etc/ld.so.preload`, cron files, systemd units |
+| Credentials | readable `/etc/shadow`, SSH private keys, `.env` / config files |
+| Group membership | `docker`, `lxd`, `disk`, `shadow`, `adm` |
 | NFS | `no_root_squash` exports |
 | Kernel | Dirty COW, Dirty Pipe, very old kernels (flagged as last-resort) |
 
