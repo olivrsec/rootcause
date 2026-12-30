@@ -520,6 +520,8 @@ def rule_creds(ev: dict) -> list[Finding]:
                 summary="You can read /etc/shadow; crack root's hash offline, then su.",
                 commands=["unshadow /etc/passwd /etc/shadow > /tmp/h   # or copy both to your box",
                           "john --wordlist=/usr/share/wordlists/rockyou.txt /tmp/h", "su root"]))
+        elif base.endswith(".pem") and "/certs/" in p:
+            continue  # a .pem in a certs dir is a public certificate, not a key
         elif base.startswith("id_") or base.endswith(".pem"):
             out.append(Finding(
                 id=f"cred-key-{base}", title=f"readable private key: {p}",

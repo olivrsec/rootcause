@@ -54,7 +54,10 @@ section creds
 [ -r /etc/shadow ] && echo /etc/shadow
 [ -r /etc/sudoers ] && echo /etc/sudoers
 # readable secrets a low-priv user often finds (paths only, never contents)
-find /home /root /var/www /opt /etc -type f -readable 2>/dev/null \( \
+# prune the public-cert stores: they hold ~100 world-readable *.pem CA certs
+# that are not credentials and would bury the real findings.
+find /home /root /var/www /opt /etc -type f -readable \
+  -not -path '*/certs/*' 2>/dev/null \( \
   -name 'id_rsa' -o -name 'id_dsa' -o -name 'id_ecdsa' -o -name 'id_ed25519' \
   -o -name '*.pem' -o -name '.env' -o -name 'wp-config.php' -o -name '*.kdbx' \
   -o -name 'credentials' -o -name '.netrc' \) 2>/dev/null

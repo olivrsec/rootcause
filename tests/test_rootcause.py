@@ -283,6 +283,19 @@ class TestCreds(unittest.TestCase):
         self.assertIn("readable-shadow", got)
         self.assertIn("cred-key-id_rsa", got)
 
+    def test_public_ca_certs_are_not_private_keys(self):
+        # a stock box has ~100 world-readable public certs under /etc/ssl/certs;
+        # those must not drown the report as "readable private key".
+        creds = ("/etc/ssl/certs/Amazon_Root_CA_1.pem\n"
+                 "/etc/pki/tls/certs/ca-bundle.pem\n"
+                 "/etc/ssl/private/server.pem\n"      # a real key -> still flagged
+                 "/home/bob/backup.pem")              # a real key -> still flagged
+        got = ids(analyze(build_evidence({"creds": creds})))
+        self.assertNotIn("cred-key-Amazon_Root_CA_1.pem", got)
+        self.assertNotIn("cred-key-ca-bundle.pem", got)
+        self.assertIn("cred-key-server.pem", got)
+        self.assertIn("cred-key-backup.pem", got)
+
 
 class TestWritableSudoers(unittest.TestCase):
     def _cmds(self, w):
