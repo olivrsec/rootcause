@@ -209,6 +209,14 @@ class TestPspyAndLdPreload(unittest.TestCase):
         self.assertIn("writable-profile-backup.sh",
                       ids(analyze(build_evidence({"writable": "/etc/profile.d/backup.sh"}))))
 
+    def test_output_file_in_writable_dir_is_not_a_cron_script(self):
+        # tar writes /var/backups/all.tgz; a writable /var/backups must NOT be
+        # reported as "root cron runs writable script"
+        ev = build_evidence({
+            "crontab": "* * * * * root cd /opt && tar czf /var/backups/all.tgz *",
+            "writable": "/var/backups"})
+        self.assertFalse(any(f.id.startswith("cron-writable-") for f in analyze(ev)))
+
     def test_findings_deduped_by_id(self):
         ev = build_evidence({"crontab": "* * * * * root tar czf /b *",
                              "pspy": "CMD: UID=0 PID=1 | tar czf /b *"})

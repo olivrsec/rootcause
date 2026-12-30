@@ -318,11 +318,16 @@ def _scheduled_lines(ev: dict) -> list[str]:
     return (ev.get("crontab", []) or []) + (ev.get("pspy", []) or [])
 
 
+_SCRIPT_EXT = (".sh", ".py", ".pl", ".rb", ".php", ".bash", ".cgi")
+
+
 def _cron_script_paths(ev: dict) -> list[str]:
+    # only treat a token as an executed script if it looks like one; a data/output
+    # path (e.g. the .tgz tar writes) is not something a writable dir would "run".
     out = []
     for line in _scheduled_lines(ev):
         for tok in line.split():
-            if tok.startswith("/") and ("." in _basename(tok) or "/bin/" not in tok):
+            if tok.startswith("/") and tok.endswith(_SCRIPT_EXT):
                 out.append(tok)
     return out
 
