@@ -58,8 +58,26 @@ def markdown(findings: list[Finding]) -> str:
     if not findings:
         out.append("_No escalation paths found in the collected evidence._")
         return "\n".join(out) + "\n"
+
+    counts: dict[str, int] = {}
     for f in findings:
-        out.append(f"### {f.title}")
+        counts[f.severity] = counts.get(f.severity, 0) + 1
+    breakdown = ", ".join(f"{counts[s]} {s}" for s in
+                          ["critical", "high", "medium", "low", "info"] if s in counts)
+    noun = "finding" if len(findings) == 1 else "findings"
+    out.append(f"**{len(findings)} {noun} — {breakdown}**")
+    out.append("")
+
+    # an at-a-glance index when there's more than one path to triage
+    if len(findings) > 1:
+        out.append("| # | Severity | Finding | Confidence |")
+        out.append("|---|----------|---------|------------|")
+        for i, f in enumerate(findings, 1):
+            out.append(f"| {i} | {f.severity.upper()} | {_cell(f.title)} | {f.confidence} |")
+        out.append("")
+
+    for i, f in enumerate(findings, 1):
+        out.append(f"### {i}. {f.title}")
         out.append(f"**{f.severity.upper()}** · confidence: {f.confidence}")
         out.append("")
         out.append(f.summary)
@@ -70,10 +88,18 @@ def markdown(findings: list[Finding]) -> str:
             out.append("```sh")
             out += f.commands
             out.append("```")
-        for ref in f.refs:
-            out.append(f"- {ref}")
+        if f.refs:
+            out.append("")
+            out.append("References:")
+            for ref in f.refs:
+                out.append(f"- {ref}")
         out.append("")
     return "\n".join(out) + "\n"
+
+
+def _cell(text: str) -> str:
+    """Escape a pipe so a title can't break the markdown table."""
+    return text.replace("|", "\\|")
 
 
 def render(findings: list[Finding], fmt: str, stream=None, color=None) -> str:

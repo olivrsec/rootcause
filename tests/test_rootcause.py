@@ -4,7 +4,7 @@ import os
 import time
 import unittest
 
-from rootcause import gtfobins, parse, report
+from rootcause import gtfobins, model as m, parse, report
 from rootcause.cli import main
 from rootcause.engine import analyze, build_evidence
 
@@ -395,6 +395,33 @@ class TestReport(unittest.TestCase):
         md = report.markdown(self.findings)
         self.assertIn("```sh", md)
         self.assertIn("## Privilege escalation", md)
+
+    def test_markdown_writeup_structure(self):
+        md = report.markdown(self.findings)
+        n = len(self.findings)
+        # summary count line
+        self.assertIn(f"**{n} findings —", md)
+        # an index table with one row per finding
+        self.assertIn("| # | Severity | Finding | Confidence |", md)
+        self.assertEqual(md.count("\n| 1 | "), 1)
+        # numbered per-finding headings for every finding
+        for i in range(1, n + 1):
+            self.assertIn(f"### {i}. ", md)
+        self.assertIn("References:", md)
+
+    def test_markdown_single_finding_has_no_table(self):
+        one = analyze(build_evidence({"sudo": "(root) NOPASSWD: /usr/bin/find"}))
+        md = report.markdown(one)
+        self.assertIn("**1 finding —", md)
+        self.assertNotIn("| # | Severity", md)
+        self.assertIn("### 1. ", md)
+
+    def test_markdown_table_pipe_escaped(self):
+        # a pipe in a title must be escaped in the index table so it can't break it
+        fs = [m.Finding(id="x", title="a | b", severity="low", confidence="firm", summary="s"),
+              m.Finding(id="y", title="plain", severity="low", confidence="firm", summary="s")]
+        md = report.markdown(fs)
+        self.assertIn(r"| a \| b |", md)
 
     def test_terminal_no_color_when_not_tty(self):
         out = report.terminal(self.findings, stream=io.StringIO())
