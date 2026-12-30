@@ -89,7 +89,8 @@ def parse_suid(text: str) -> list[str]:
         if not line:
             continue
         fields = line.split()
-        if fields[0][:1] in "-dlbcps" and len(fields[0]) == 10:  # ls -l perms column
+        # ls -l perms column: 10 chars, or 11 with a trailing ACL '+' / SELinux '.'
+        if fields[0][:1] in "-dlbcps" and 10 <= len(fields[0]) <= 11:
             if "s" in fields[0][:4].lower() and fields[-1].startswith("/"):
                 paths.append(fields[-1])
         elif line.startswith("/"):

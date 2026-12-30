@@ -78,6 +78,11 @@ class TestParse(unittest.TestCase):
         ls = "-rwsr-xr-x 1 root root 1234 Jan 1 00:00 /usr/bin/passwd\n" \
              "-rw-r--r-- 1 root root 10 Jan 1 00:00 /etc/hosts\n"
         self.assertEqual(parse.parse_suid(ls), ["/usr/bin/passwd"])
+        # SELinux (.) / ACL (+) add an 11th char to the perms column
+        self.assertEqual(parse.parse_suid("-rwsr-xr-x. 1 root root 1 Jan 1 /usr/bin/pkexec\n"),
+                         ["/usr/bin/pkexec"])
+        self.assertEqual(parse.parse_suid("-rwsr-xr-x+ 1 root root 1 Jan 1 /usr/bin/foo\n"),
+                         ["/usr/bin/foo"])
 
     def test_caps(self):
         self.assertEqual(parse.parse_caps("/usr/bin/python3.9 cap_setuid=ep\n"),
