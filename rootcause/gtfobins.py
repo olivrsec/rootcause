@@ -159,7 +159,10 @@ GTFOBINS: dict[str, dict[str, str]] = {
 
 # Binaries whose exploit is a file read/write primitive, not a direct shell.
 # Flag them clearly so the user knows to expect manual steps.
-WRITE_PRIMITIVE = {"cp", "tee", "dd", "sed", "dmtr", "vim", "nano", "ed"}
+# genuine write-only primitives: their payload writes a file as root (e.g. append
+# to /etc/passwd), it is not a shell. Editors/sed are listed in GTFOBINS with a
+# shell-spawning payload, so they are shells, not write primitives.
+WRITE_PRIMITIVE = {"cp", "tee", "dd"}
 READ_PRIMITIVE = {"cat", "head", "tail", "base64", "base32", "xxd", "od", "hexdump",
                   "sort", "grep", "strings", "tac", "nl", "cut"}
 

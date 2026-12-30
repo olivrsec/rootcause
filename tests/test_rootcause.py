@@ -49,6 +49,21 @@ class TestGtfobins(unittest.TestCase):
         self.assertIn("read any file", f.title)
         self.assertNotIn("root shell", f.title)
 
+    def test_editor_sudo_is_a_shell_not_a_write_primitive(self):
+        # vim/sed/nano/ed sudo payloads spawn a root shell; they must not be
+        # mislabeled as a mere "write files as root" primitive.
+        for b in ("vim", "sed", "nano", "ed"):
+            f = next(x for x in analyze(build_evidence(
+                {"sudo": f"(root) NOPASSWD: /usr/bin/{b}"})) if x.id == f"sudo-gtfo-{b}")
+            self.assertIn("root shell", f.title, b)
+            self.assertNotIn("write files", f.title, b)
+
+    def test_genuine_write_primitive_still_labeled(self):
+        for b in ("tee", "dd"):
+            f = next(x for x in analyze(build_evidence(
+                {"sudo": f"(root) NOPASSWD: /usr/bin/{b}"})) if x.id == f"sudo-gtfo-{b}")
+            self.assertIn("write files as root", f.title, b)
+
 
 class TestParse(unittest.TestCase):
     def test_sudo_entries(self):
