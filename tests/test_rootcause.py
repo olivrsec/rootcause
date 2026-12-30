@@ -58,6 +58,15 @@ class TestParse(unittest.TestCase):
         self.assertIn("LD_PRELOAD", s["defaults"]["env_keep"])
         self.assertTrue(s["defaults"]["setenv"])
 
+    def test_sudo_wrapped_command_list(self):
+        # real `sudo -l` wraps long lists across lines; none may be dropped
+        s = parse.parse_sudo(
+            "User bob may run the following commands on host:\n"
+            "    (root) NOPASSWD: /usr/bin/vim, /usr/bin/find,\n"
+            "        /usr/bin/less\n")
+        self.assertEqual(s["entries"][0]["commands"],
+                         ["/usr/bin/vim", "/usr/bin/find", "/usr/bin/less"])
+
     def test_suid_find_and_ls(self):
         self.assertEqual(parse.parse_suid("/usr/bin/find\n/bin/bash\n"),
                          ["/usr/bin/find", "/bin/bash"])

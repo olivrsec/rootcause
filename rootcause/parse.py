@@ -57,21 +57,27 @@ def parse_sudo(text: str) -> dict:
     defaults["env_keep"] = [e for e in defaults["env_keep"] if e]
 
     entries: list[dict] = []
+    last: dict | None = None
     for line in text.splitlines():
         line = line.strip()
-        if not line.startswith("("):
-            continue
-        m = re.match(r"\(([^)]*)\)\s*(.*)", line)
-        if not m:
-            continue
-        runas, rest = m.group(1).strip(), m.group(2).strip()
-        nopasswd = False
-        for tag in ("NOPASSWD:", "PASSWD:", "SETENV:", "NOEXEC:"):
-            if tag in rest:
-                nopasswd = nopasswd or tag == "NOPASSWD:"
-                rest = rest.replace(tag, "").strip()
-        commands = [c.strip() for c in rest.split(",") if c.strip()]
-        entries.append({"runas": runas, "nopasswd": nopasswd, "commands": commands})
+        if line.endswith("\\"):           # explicit line continuation
+            line = line[:-1].strip()
+        if line.startswith("("):
+            m = re.match(r"\(([^)]*)\)\s*(.*)", line)
+            if not m:
+                continue
+            runas, rest = m.group(1).strip(), m.group(2).strip()
+            nopasswd = False
+            for tag in ("NOPASSWD:", "PASSWD:", "SETENV:", "NOEXEC:"):
+                if tag in rest:
+                    nopasswd = nopasswd or tag == "NOPASSWD:"
+                    rest = rest.replace(tag, "").strip()
+            commands = [c.strip() for c in rest.split(",") if c.strip()]
+            last = {"runas": runas, "nopasswd": nopasswd, "commands": commands}
+            entries.append(last)
+        elif last is not None and line.startswith("/"):
+            # a wrapped continuation of the previous entry's command list
+            last["commands"] += [c.strip() for c in line.split(",") if c.strip()]
     return {"defaults": defaults, "entries": entries}
 
 
