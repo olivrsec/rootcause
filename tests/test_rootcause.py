@@ -44,6 +44,13 @@ class TestGtfobins(unittest.TestCase):
             self.assertIsNotNone(gtfobins.lookup("/usr/bin/" + name, "sudo"), name)
         self.assertEqual(gtfobins.normalise("/usr/bin/cc"), "gcc")  # alias
 
+    def test_iftop_and_apache2_are_known(self):
+        # both are real GTFOBins pages; found as "review" before, now proper roots
+        self.assertIsNotNone(gtfobins.lookup("/usr/sbin/iftop", "sudo"))
+        fs = analyze(build_evidence({"sudo": "(root) NOPASSWD: /usr/sbin/apache2"}))
+        f = next(x for x in fs if x.id == "sudo-gtfo-apache2")
+        self.assertIn("read any file", f.title)
+
     def test_read_primitive_titled_accurately(self):
         fs = analyze(build_evidence({"sudo": "(root) NOPASSWD: /usr/bin/cat"}))
         f = next(x for x in fs if x.id == "sudo-gtfo-cat")
