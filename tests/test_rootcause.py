@@ -143,6 +143,10 @@ class TestSudoCorrelation(unittest.TestCase):
         self.assertIn("sudo-custom-run.sh", got)
         self.assertNotIn("sudo-writable-run.sh", got)
 
+    def test_sudoedit_flagged(self):
+        self.assertIn("sudo-sudoedit", self._ids("(root) NOPASSWD: sudoedit /etc/nginx/nginx.conf"))
+        self.assertIn("sudo-sudoedit", self._ids("(root) /usr/bin/sudoedit /etc/hosts"))
+
     def test_bare_binary_name_matches(self):
         # some sudoers list a bare name rather than a full path
         self.assertIn("sudo-gtfo-vim", self._ids("(root) NOPASSWD: vim"))
