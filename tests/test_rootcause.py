@@ -309,6 +309,21 @@ class TestWritableSudoers(unittest.TestCase):
         self.assertIn("> /etc/sudoers.d/pwn", self._cmds("/etc/sudoers.d"))
 
 
+class TestCaps(unittest.TestCase):
+    def _find(self, caps_line):
+        fs = analyze(build_evidence({"caps": caps_line}))
+        return next(f for f in fs if f.id.startswith("cap-"))
+
+    def test_known_binary_links_to_gtfobins(self):
+        f = self._find("/usr/bin/python3 cap_setuid=ep")
+        self.assertTrue(any("gtfobins" in r for r in f.refs))
+
+    def test_unknown_binary_has_no_dead_link(self):
+        # a custom cap_setuid binary isn't on GTFOBins; don't emit a 404 reference
+        f = self._find("/opt/pycap cap_setuid=ep")
+        self.assertEqual(f.refs, [])
+
+
 class TestNoFalsePositives(unittest.TestCase):
     def test_clean_box_has_no_findings(self):
         findings = analyze(build_evidence(parse.split_bundle(load("clean.txt"))))

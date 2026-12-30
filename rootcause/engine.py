@@ -199,6 +199,12 @@ DANGEROUS_CAPS = ("cap_setgid", "cap_chown", "cap_fowner", "cap_sys_admin",
                   "cap_sys_ptrace", "cap_sys_module")
 
 
+def _gtfo_ref(path: str) -> list[str]:
+    """A GTFOBins link, but only when the binary actually has a page (no dead 404s)."""
+    name = gtfobins.normalise(path)
+    return [GTFO.format(name)] if name in gtfobins.GTFOBINS else []
+
+
 def rule_caps(ev: dict) -> list[Finding]:
     out: list[Finding] = []
     for path, caps in ev.get("caps", []) or []:
@@ -211,7 +217,7 @@ def rule_caps(ev: dict) -> list[Finding]:
                 summary=f"{path} carries cap_setuid, so it can set uid 0 and drop you into a root shell.",
                 commands=[exploit] if exploit else [
                     f"{path} -c 'import os; os.setuid(0); os.system(\"/bin/sh\")'  # if it is an interpreter"],
-                refs=[GTFO.format(gtfobins.normalise(path))]))
+                refs=_gtfo_ref(path)))
         elif "cap_dac_read_search" in caps or "cap_dac_override" in caps:
             out.append(Finding(
                 id=f"cap-dac-{base}", title=f"{caps} on {base} — read/write any file",
@@ -223,7 +229,7 @@ def rule_caps(ev: dict) -> list[Finding]:
                 id=f"cap-other-{base}", title=f"Capability {caps} on {base}",
                 severity="medium", confidence="possible",
                 summary=f"{path} has {caps}; check GTFOBins for a capability escalation.",
-                refs=[GTFO.format(gtfobins.normalise(path))]))
+                refs=_gtfo_ref(path)))
         # benign caps (cap_net_raw on ping, cap_net_bind_service, ...) are ignored
     return out
 

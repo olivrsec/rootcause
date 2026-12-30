@@ -1,6 +1,6 @@
 PY ?= python3
 
-.PHONY: test demo bundle install clean
+.PHONY: test demo demo-box bundle install clean
 
 test:
 	$(PY) -m unittest discover -s tests
@@ -8,6 +8,10 @@ test:
 # Analyze the bundled example and show the report.
 demo:
 	$(PY) -m rootcause tests/fixtures/boot2root.txt
+
+# End-to-end: build a throwaway vulnerable box in Docker, collect, analyze.
+demo-box:
+	sh demo/vulnbox.sh
 
 # Build a single-file, zero-dependency executable you can drop on a target.
 bundle: dist/rootcause.pyz

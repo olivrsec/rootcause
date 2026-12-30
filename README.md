@@ -59,6 +59,12 @@ getcap -r / 2>/dev/null | rootcause --section caps
 
 Exit code is `1` when there is at least one firm critical/high path, so you can script it.
 
+## See it work
+
+`make demo-box` builds a throwaway vulnerable box in Docker, runs `collect.sh` on it as an
+unprivileged user, and analyzes the result — a full end-to-end run on a real box, not a fixture.
+See [demo/](demo/) for the setup and the output.
+
 ## What it looks for
 
 | Area | Examples |
