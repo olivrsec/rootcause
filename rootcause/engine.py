@@ -40,7 +40,10 @@ def rule_sudo(ev: dict) -> list[Finding]:
     d = sudo["defaults"]
     writable = {w.split()[0] for w in (ev.get("writable") or [])}
     for entry in sudo["entries"]:
-        runas_root = re.search(r"\broot\b|\bALL\b", entry["runas"]) is not None
+        runas = entry["runas"]
+        # root is reachable via an explicit root or ALL, unless ALL negates root
+        runas_root = (re.search(r"\broot\b|\bALL\b", runas) is not None
+                      and not re.search(r"!\s*root\b", runas))
         conf = "firm" if entry["nopasswd"] else "likely"
         pw = "" if entry["nopasswd"] else " (your password required)"
         for cmd in entry["commands"]:

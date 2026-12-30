@@ -147,6 +147,13 @@ class TestSudoCorrelation(unittest.TestCase):
         # some sudoers list a bare name rather than a full path
         self.assertIn("sudo-gtfo-vim", self._ids("(root) NOPASSWD: vim"))
 
+    def test_runas_all_excluding_root_is_not_critical(self):
+        # (ALL, !root) lets you be any user EXCEPT root -> not a direct root path
+        fs = analyze(build_evidence({"sudo": "(ALL, !root) NOPASSWD: /usr/bin/find"}))
+        f = next(x for x in fs if x.id == "sudo-gtfo-find")
+        self.assertEqual(f.severity, "high")
+        self.assertNotIn("sudo-all", self._ids("(ALL, !root) NOPASSWD: /usr/bin/find"))
+
     def test_bash_env_and_pythonpath(self):
         got = ids(analyze(build_evidence({"sudo":
               "Matching Defaults entries:\n    env_keep+=\"BASH_ENV PYTHONPATH\""})))
