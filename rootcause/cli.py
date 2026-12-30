@@ -12,7 +12,8 @@ from .report import render
 
 def _read(path: str | None) -> str:
     if path in (None, "-"):
-        return sys.stdin.read()
+        # decode leniently: pasted enum output can contain stray non-UTF-8 bytes
+        return sys.stdin.buffer.read().decode("utf-8", "replace")
     with open(path, encoding="utf-8", errors="replace") as fh:
         return fh.read()
 
