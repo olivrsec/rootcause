@@ -235,6 +235,18 @@ class TestCreds(unittest.TestCase):
         self.assertIn("cred-key-id_rsa", got)
 
 
+class TestWritableSudoers(unittest.TestCase):
+    def _cmds(self, w):
+        f = next(x for x in analyze(build_evidence({"writable": w})) if x.id == "writable-sudoers")
+        return "\n".join(f.commands)
+
+    def test_sudoers_file_appends(self):
+        self.assertIn(">> /etc/sudoers", self._cmds("/etc/sudoers"))
+
+    def test_sudoers_d_dir_writes_new_file(self):
+        self.assertIn("> /etc/sudoers.d/pwn", self._cmds("/etc/sudoers.d"))
+
+
 class TestNoFalsePositives(unittest.TestCase):
     def test_clean_box_has_no_findings(self):
         findings = analyze(build_evidence(parse.split_bundle(load("clean.txt"))))
