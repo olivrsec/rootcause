@@ -25,6 +25,10 @@ def build_evidence(sections: dict[str, str]) -> dict:
     for name, body in sections.items():
         parser = SINGLE_PARSERS.get(name)
         ev[name] = parser(body) if parser else body
+    # collect.sh leaves this note when getcap is missing, so an empty caps
+    # section means "couldn't check", not "no dangerous capabilities".
+    caps_body = sections.get("caps", "")
+    ev["caps_unknown"] = "rootcause-note:" in caps_body and "getcap" in caps_body
     return ev
 
 
@@ -215,6 +219,14 @@ def _gtfo_ref(path: str) -> list[str]:
 
 def rule_caps(ev: dict) -> list[Finding]:
     out: list[Finding] = []
+    if ev.get("caps_unknown") and not ev.get("caps"):
+        out.append(Finding(
+            id="caps-not-enumerated", title="file capabilities were not checked (getcap missing)",
+            severity="info", confidence="possible",
+            summary="getcap isn't installed for this user, so capabilities couldn't be listed. A "
+                    "cap_setuid binary (e.g. a python with cap_setuid) is an easy root, so check "
+                    "another way before assuming there are none.",
+            commands=["/sbin/getcap -r / 2>/dev/null", "find / -type f 2>/dev/null | xargs -r getcap 2>/dev/null"]))
     for path, caps in ev.get("caps", []) or []:
         base = _basename(path)
         if "cap_setuid" in caps:

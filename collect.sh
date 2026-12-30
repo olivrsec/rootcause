@@ -41,7 +41,13 @@ section sgid
 find / -perm -2000 -type f 2>/dev/null
 
 section caps
-getcap -r / 2>/dev/null
+if command -v getcap >/dev/null 2>&1; then
+    getcap -r / 2>/dev/null
+else
+    # getcap is often missing for a low-priv user even when a cap_setuid binary
+    # exists; an empty result here is "unknown", not "none". Leave a note.
+    echo "# rootcause-note: getcap not installed — capabilities not enumerated; check as root or with /sbin/getcap"
+fi
 
 section crontab
 cat /etc/crontab 2>/dev/null
@@ -70,7 +76,9 @@ find /home /root /var/www /opt /etc -type f -readable \
   -not -path '*/certs/*' 2>/dev/null \( \
   -name 'id_rsa' -o -name 'id_dsa' -o -name 'id_ecdsa' -o -name 'id_ed25519' \
   -o -name '*.pem' -o -name '.env' -o -name 'wp-config.php' -o -name '*.kdbx' \
-  -o -name 'credentials' -o -name '.netrc' \) 2>/dev/null
+  -o -name 'credentials' -o -name '.netrc' \
+  -o -name '*.ovpn' -o -name 'auth.txt' \
+  -o -name '.bash_history' -o -name '.mysql_history' -o -name '.zsh_history' \) 2>/dev/null
 
 section path
 echo "$PATH"

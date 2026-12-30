@@ -382,6 +382,25 @@ class TestFuzzRobustness(unittest.TestCase):
         self.assertLess(elapsed, 10.0, f"parsing the battery took {elapsed:.1f}s")
 
 
+class TestStoredPasswords(unittest.TestCase):
+    def test_config_and_history_files_flagged(self):
+        creds = "/home/user/myvpn.ovpn\n/etc/openvpn/auth.txt\n/home/user/.bash_history"
+        got = ids(analyze(build_evidence({"creds": creds})))
+        self.assertIn("cred-file-myvpn.ovpn", got)
+        self.assertIn("cred-file-.bash_history", got)
+
+
+class TestCapsNote(unittest.TestCase):
+    def test_getcap_missing_surfaced(self):
+        note = "# rootcause-note: getcap not installed — capabilities not enumerated"
+        self.assertIn("caps-not-enumerated", ids(analyze(build_evidence({"caps": note}))))
+
+    def test_real_caps_present_no_note(self):
+        got = ids(analyze(build_evidence({"caps": "/usr/bin/python3 cap_setuid=ep"})))
+        self.assertNotIn("caps-not-enumerated", got)
+        self.assertIn("cap-setuid-python3", got)
+
+
 class TestNoFalsePositives(unittest.TestCase):
     def test_clean_box_has_no_findings(self):
         findings = analyze(build_evidence(parse.split_bundle(load("clean.txt"))))
