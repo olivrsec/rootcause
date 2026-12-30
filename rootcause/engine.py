@@ -38,6 +38,14 @@ def rule_sudo(ev: dict) -> list[Finding]:
         return []
     out: list[Finding] = []
     d = sudo["defaults"]
+    if sudo.get("locked") and not sudo["entries"]:
+        out.append(Finding(
+            id="sudo-locked", title="sudo rules exist but listing them needs a password",
+            severity="info", confidence="possible",
+            summary="`sudo -n -l` was blocked because this host asks for a password just to list "
+                    "the rules, so any NOPASSWD rules are hidden here. sudo is one of the most common "
+                    "roots — if you know this user's password, list them and re-check.",
+            commands=["sudo -l", "sudo -l | rootcause --section sudo"]))
     writable = {w.split()[0] for w in (ev.get("writable") or [])}
     for entry in sudo["entries"]:
         runas = entry["runas"]

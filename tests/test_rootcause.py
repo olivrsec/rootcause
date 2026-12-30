@@ -200,6 +200,14 @@ class TestSudoCorrelation(unittest.TestCase):
         self.assertEqual(f.severity, "high")
         self.assertNotIn("sudo-all", self._ids("(ALL, !root) NOPASSWD: /usr/bin/find"))
 
+    def test_password_gated_sudo_listing_hinted(self):
+        # collect.sh leaves this note when `sudo -n -l` was blocked by a password
+        note = "# rootcause-note: sudo needs a password to list rules — run 'sudo -l'"
+        self.assertIn("sudo-locked", self._ids(note))
+
+    def test_normal_empty_sudo_stays_quiet(self):
+        self.assertNotIn("sudo-locked", self._ids("(root) NOPASSWD: /usr/bin/find"))
+
     def test_bash_env_and_pythonpath(self):
         got = ids(analyze(build_evidence({"sudo":
               "Matching Defaults entries:\n    env_keep+=\"BASH_ENV PYTHONPATH\""})))

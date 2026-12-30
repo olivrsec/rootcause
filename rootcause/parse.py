@@ -84,7 +84,9 @@ def parse_sudo(text: str) -> dict:
             expect_more = wrapped
         else:
             expect_more = False
-    return {"defaults": defaults, "entries": entries}
+    # collect.sh leaves this note when listing was blocked by a password prompt
+    locked = "rootcause-note:" in text and "password" in text
+    return {"defaults": defaults, "entries": entries, "locked": locked}
 
 
 def parse_suid(text: str) -> list[str]:

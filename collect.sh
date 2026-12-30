@@ -20,9 +20,19 @@ section groups
 groups 2>/dev/null
 
 section sudo
-# -n never prompts for a password, so this can't hang. If a password is needed
-# the entry stays hidden; run `sudo -l` yourself to see password-gated rules.
-sudo -n -l 2>/dev/null
+# -n never prompts for a password, so this can't hang. But on many boxes even
+# *listing* the rules needs a password, so this comes back empty while real
+# NOPASSWD rules (a very common root) stay hidden. When that happens we leave a
+# note so you know to run `sudo -l` yourself and feed it with --section sudo.
+sudo_out=$(sudo -n -l 2>/dev/null </dev/null)
+if [ -n "$sudo_out" ]; then
+    printf '%s\n' "$sudo_out"
+elif command -v sudo >/dev/null 2>&1; then
+    # sudo is installed but we couldn't list rules without a password (or this old
+    # sudo lacks -n). Leave a note so you run `sudo -l` yourself — NOPASSWD rules,
+    # a very common root, hide here otherwise.
+    echo "# rootcause-note: couldn't list sudo rules without a password — run 'sudo -l' and pipe it with --section sudo"
+fi
 
 section suid
 find / -perm -4000 -type f 2>/dev/null
