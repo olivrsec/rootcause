@@ -38,6 +38,11 @@ class TestGtfobins(unittest.TestCase):
         self.assertIn("/usr/bin/find", cmd)
         self.assertIsNone(gtfobins.lookup("/usr/bin/nosuchbin", "suid"))
 
+    def test_common_ctf_binaries_known(self):
+        for name in ("gcc", "tcpdump", "wget", "ftp", "screen", "pkexec", "emacs"):
+            self.assertIsNotNone(gtfobins.lookup("/usr/bin/" + name, "sudo"), name)
+        self.assertEqual(gtfobins.normalise("/usr/bin/cc"), "gcc")  # alias
+
     def test_read_primitive_titled_accurately(self):
         fs = analyze(build_evidence({"sudo": "(root) NOPASSWD: /usr/bin/cat"}))
         f = next(x for x in fs if x.id == "sudo-gtfo-cat")
