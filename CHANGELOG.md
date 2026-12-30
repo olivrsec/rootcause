@@ -14,6 +14,14 @@ this project uses [semantic versioning](https://semver.org).
   interactive root shell and are now labeled as such.
 
 ### Added
+- Resolve a root cron job that runs a script by **bare name** (`* * * * * root overwrite.sh`)
+  against the writable set, so a writable `/usr/local/bin/overwrite.sh` is flagged.
+- Note when `sudo -l` can't be listed without a password, and when `getcap` is missing, instead
+  of silently showing nothing — an empty result there means "unknown", not "safe".
+- Collect readable stored-password files: VPN configs (`*.ovpn`, `auth.txt`) and shell
+  histories (`.bash_history`, `.mysql_history`, `.zsh_history`).
+- More GTFOBins: `iftop`, `apache2` (file read), `strace`, `scp`, `openssl`, `curl`.
+- A reproducible end-to-end demo (`make demo-box`) that roots a throwaway Docker box.
 - The clean-box test fixture now exercises the PATH and NFS rules, proving they stay silent
   on a normal host.
 
