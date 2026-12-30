@@ -99,6 +99,16 @@ class TestParse(unittest.TestCase):
         self.assertEqual(parse.parse_caps("/usr/bin/python3.9 cap_setuid=ep\n"),
                          [("/usr/bin/python3.9", "cap_setuid=ep")])
 
+    def test_caps_old_getcap_format(self):
+        # older getcap prints `path = cap+flags`; both formats must parse
+        self.assertEqual(parse.parse_caps("/usr/bin/python3.9 = cap_setuid+ep\n"),
+                         [("/usr/bin/python3.9", "cap_setuid+ep")])
+        self.assertEqual(parse.parse_caps("/usr/bin/foo = cap_net_raw,cap_setuid+eip\n"),
+                         [("/usr/bin/foo", "cap_net_raw,cap_setuid+eip")])
+        # and the old-format cap_setuid must still drive the engine to a finding
+        fs = analyze(build_evidence({"caps": "/usr/bin/python3.9 = cap_setuid+ep"}))
+        self.assertIn("cap-setuid-python3.9", {f.id for f in fs})
+
     def test_id_groups(self):
         g = parse.parse_id("uid=1000(bob) gid=1000(bob) groups=1000(bob),999(docker)")
         self.assertEqual(g["user"], "bob")

@@ -105,10 +105,12 @@ def parse_suid(text: str) -> list[str]:
 
 
 def parse_caps(text: str) -> list[tuple[str, str]]:
-    """`getcap -r /` lines: `/usr/bin/python3.9 cap_setuid=ep`."""
+    """`getcap -r /` lines, in either format libcap has used:
+    `/usr/bin/python3.9 cap_setuid=ep` (newer) or
+    `/usr/bin/python3.9 = cap_setuid+ep` (older, still common on CTF boxes)."""
     out: list[tuple[str, str]] = []
     for line in text.splitlines():
-        m = re.match(r"(/\S+)\s+(cap_\S+)", line.strip())
+        m = re.match(r"(/\S+)\s+=?\s*(cap_\S+)", line.strip())
         if m:
             out.append((m.group(1), m.group(2).lower()))
     return out
