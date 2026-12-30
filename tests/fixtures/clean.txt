@@ -29,5 +29,11 @@ Sorry, user alice may not run sudo on host.
 === ROOTCAUSE SECTION: sudover ===
 Sudo version 1.9.15p5
 
+=== ROOTCAUSE SECTION: path ===
+/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games
+
+=== ROOTCAUSE SECTION: nfs ===
+/srv/share 192.168.1.0/24(rw,sync,root_squash,no_subtree_check)
+
 === ROOTCAUSE SECTION: kernel ===
 Linux host 6.8.0-45-generic #45-Ubuntu SMP x86_64 GNU/Linux
