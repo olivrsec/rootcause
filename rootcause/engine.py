@@ -306,8 +306,8 @@ def rule_writable(ev: dict) -> list[Finding]:
                           "sudo systemctl daemon-reload 2>/dev/null; systemctl start $(basename "
                           + p + ") 2>/dev/null", "# or wait for its trigger, then: /tmp/rootbash -p"]))
     # cross-reference: a cron-run script that is writable
-    cron_paths = _cron_script_paths(ev)
     writable_set = {w.split()[0] for w in writable}
+    cron_paths = _cron_script_paths(ev, writable_set)
     for sp in cron_paths:
         if sp in writable_set or _dir_writable(sp, writable_set):
             out.append(Finding(
@@ -327,14 +327,23 @@ def _scheduled_lines(ev: dict) -> list[str]:
 _SCRIPT_EXT = (".sh", ".py", ".pl", ".rb", ".php", ".bash", ".cgi")
 
 
-def _cron_script_paths(ev: dict) -> list[str]:
+def _cron_script_paths(ev: dict, writable_set=frozenset()) -> list[str]:
     # only treat a token as an executed script if it looks like one; a data/output
     # path (e.g. the .tgz tar writes) is not something a writable dir would "run".
+    # A bare name (no slash) that root's cron runs resolves through cron's PATH; if a
+    # writable file has that name we flag it, since dropping/editing it wins root.
+    # shortcut: only bare names ending in a script extension, to stay zero false
+    # positive; extend to writable plain binaries if a real box ever needs it.
+    wbase: dict = {}
+    for w in writable_set:
+        wbase.setdefault(_basename(w), w)
     out = []
     for line in _scheduled_lines(ev):
         for tok in line.split():
             if tok.startswith("/") and tok.endswith(_SCRIPT_EXT):
                 out.append(tok)
+            elif "/" not in tok and tok.endswith(_SCRIPT_EXT) and tok in wbase:
+                out.append(wbase[tok])
     return out
 
 

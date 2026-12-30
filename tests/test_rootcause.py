@@ -223,6 +223,18 @@ class TestPspyAndLdPreload(unittest.TestCase):
         self.assertIn("cron-writable-x.sh", got)   # writable script seen via pspy
         self.assertIn("cron-wildcard-tar", got)
 
+    def test_bare_name_cron_script_resolves_to_writable(self):
+        # lpeworkshop vector: `* * * * * root overwrite.sh` + a writable
+        # /usr/local/bin/overwrite.sh. The cron names the script by bare name;
+        # resolve it against the writable set and flag it.
+        ev = build_evidence({"crontab": "* * * * * root overwrite.sh",
+                             "writable": "/usr/local/bin/overwrite.sh"})
+        self.assertIn("cron-writable-overwrite.sh", ids(analyze(ev)))
+
+    def test_bare_name_cron_not_writable_is_quiet(self):
+        ev = build_evidence({"crontab": "* * * * * root overwrite.sh", "writable": ""})
+        self.assertNotIn("cron-writable-overwrite.sh", ids(analyze(ev)))
+
     def test_ld_preload_writable(self):
         self.assertIn("writable-ld-preload",
                       ids(analyze(build_evidence({"writable": "/etc/ld.so.preload"}))))
