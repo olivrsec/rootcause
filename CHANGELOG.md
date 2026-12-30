@@ -1,0 +1,66 @@
+# Changelog
+
+All notable changes to rootcause. Format based on [Keep a Changelog](https://keepachangelog.com);
+this project uses [semantic versioning](https://semver.org).
+
+## Unreleased
+
+### Fixed
+- Older `getcap` output (`path = cap_setuid+ep`) was silently ignored, so a `cap_setuid`
+  root path was missed on boxes using the older libcap format.
+- Public CA certificates under `*/certs/` were reported as readable private keys, flooding
+  the output with ~100 false findings on any host with `ca-certificates`.
+- `sudo vim`/`sed`/`nano`/`ed` were labeled as file-write primitives; they give an
+  interactive root shell and are now labeled as such.
+
+### Added
+- The clean-box test fixture now exercises the PATH and NFS rules, proving they stay silent
+  on a normal host.
+
+## 0.5.0
+
+### Added
+- Detect `sudoedit` rules vulnerable to CVE-2023-22809 (arbitrary root file write).
+- Flag a `$PATH` containing `.`, an empty entry, or a relative entry (PATH-hijack of a SUID
+  binary or a root cron job).
+- More sudo GTFOBins: `gcc`/`cc`, `tcpdump`, `wget`, `ftp`, `screen`, `pkexec`, `emacs`,
+  and others (86 binaries total).
+- Match GTFOBins when a sudo rule names a bare binary, not only a full path.
+
+### Fixed
+- `sudo -l` command lists that wrap across lines were dropped; they are now folded correctly,
+  and only on a real comma/backslash wrap so separate entries don't merge.
+- SUID files were missed on SELinux (`.`) and ACL (`+`) systems, whose `ls -l` permission
+  column is 11 characters.
+- `(ALL, !root)` ranks high, not critical: it can't become root directly.
+- A writable `/etc/sudoers.d` directory gets a working new-file command instead of a broken append.
+- A writable output directory is no longer mistaken for a root-run cron script.
+
+## 0.4.0
+
+### Added
+- Parse `pspy` output to find commands root runs on a schedule.
+- Detect writable `/etc/ld.so.preload`, `/etc/crontab`, `/etc/cron.*`, `/etc/profile.d`
+  login scripts, `/etc/init.d`, `/etc/rc.local`, and more systemd unit types
+  (`.socket`/`.path`/`.timer`/`.mount`).
+- Detect membership of the `shadow` group (read `/etc/shadow`).
+- De-duplicate findings reported by more than one source (e.g. a job seen in both crontab and pspy).
+
+## 0.3.0
+
+### Added
+- Expand the GTFOBins table to 78 binaries, including file-read primitives.
+- Flag a readable `/etc/shadow` (crack the root hash) and a readable `/etc/sudoers`.
+- Docker integration test: run `collect.sh` on a real vulnerable container, then analyze it.
+- `docs/DESIGN.md` — architecture and how to add a binary or a rule.
+
+## 0.2.0
+
+### Fixed
+- The single-file `.pyz` bundle now propagates the exit code (1 on a firm critical/high path).
+
+## 0.1.0
+
+- First release: offline Linux privilege-escalation analyzer. Reads enumeration output and
+  prints ranked, explained paths to root, each with the command to run. Never executes
+  anything, never connects anywhere, never needs root.
