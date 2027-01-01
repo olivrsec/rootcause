@@ -50,7 +50,7 @@ def terminal(findings: list[Finding], stream=None, color=None) -> str:
 
 
 def to_json(findings: list[Finding]) -> str:
-    return json.dumps([f.__dict__ for f in findings], indent=2) + "\n"
+    return json.dumps([f.as_dict() for f in findings], indent=2) + "\n"
 
 
 def markdown(findings: list[Finding]) -> str:
