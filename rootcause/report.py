@@ -1,7 +1,6 @@
 """Render findings for a terminal, as JSON, or as a Markdown writeup section."""
 from __future__ import annotations
 
-import json
 import sys
 
 from .model import Finding
@@ -50,6 +49,8 @@ def terminal(findings: list[Finding], stream=None, color=None) -> str:
 
 
 def to_json(findings: list[Finding]) -> str:
+    import json  # lazy: only -f json should pay the import cost at startup
+
     return json.dumps([f.as_dict() for f in findings], indent=2) + "\n"
 
 
