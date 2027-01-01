@@ -20,6 +20,32 @@ def ids(findings):
     return {f.id for f in findings}
 
 
+class TestModel(unittest.TestCase):
+    def test_no_dataclasses_import(self):
+        import subprocess
+        import sys
+        out = subprocess.run(
+            [sys.executable, "-c",
+             "import rootcause.model, sys; "
+             "print('dataclasses' in sys.modules, 'inspect' in sys.modules)"],
+            capture_output=True, text=True, check=True,
+        ).stdout.strip()
+        self.assertEqual(out, "False False")
+
+    def test_list_defaults_not_shared(self):
+        a = m.Finding(id="a", title="t", severity="low", confidence="firm", summary="s")
+        b = m.Finding(id="b", title="t", severity="low", confidence="firm", summary="s")
+        a.commands.append("x")
+        a.notes.append("x")
+        a.refs.append("x")
+        self.assertIsNot(a.commands, b.commands)
+        self.assertIsNot(a.notes, b.notes)
+        self.assertIsNot(a.refs, b.refs)
+        self.assertEqual(b.commands, [])
+        self.assertEqual(b.notes, [])
+        self.assertEqual(b.refs, [])
+
+
 class TestGtfobins(unittest.TestCase):
     def test_every_template_expands(self):
         # No template may leave an unexpanded {p}; lookup() must substitute the path.
