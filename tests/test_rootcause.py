@@ -1,10 +1,15 @@
 """Zero-dependency test suite: run with `python3 -m unittest -v`."""
+import contextlib
 import io
+import json
 import os
+import subprocess
+import sys
 import time
 import unittest
+from unittest import mock
 
-from rootcause import gtfobins, model as m, parse, report
+from rootcause import __version__, gtfobins, model as m, parse, report
 from rootcause.cli import main
 from rootcause.engine import analyze, build_evidence
 
@@ -508,6 +513,86 @@ class TestCli(unittest.TestCase):
             with contextlib.redirect_stdout(buf):
                 main([os.path.join(FIX, "boot2root.txt"), "--color", mode])
             self.assertEqual("\033[" in buf.getvalue(), present)
+
+
+class TestCliArguments(unittest.TestCase):
+    BUNDLE = os.path.join(FIX, "boot2root.txt")
+
+    def run_cli(self, *argv):
+        """Run main() and return (exit code, stdout, stderr)."""
+        out, err = io.StringIO(), io.StringIO()
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            try:
+                rc = main(list(argv))
+            except SystemExit as e:
+                rc = e.code
+        return rc, out.getvalue(), err.getvalue()
+
+    def test_help(self):
+        for flag in ("-h", "--help"):
+            rc, out, err = self.run_cli(flag)
+            self.assertEqual((rc, err), (0, ""))
+            self.assertTrue(out.startswith("usage: rootcause"))
+            for opt in ("--format", "--section", "--min", "--color", "--version"):
+                self.assertIn(opt, out)
+
+    def test_version(self):
+        for flag in ("-V", "--version"):
+            self.assertEqual(self.run_cli(flag), (0, f"rootcause {__version__}\n", ""))
+
+    def test_usage_errors_exit_2_on_stderr(self):
+        for argv, msg in (
+            (["--format", "xml"], "argument -f/--format: invalid choice: 'xml'"),
+            (["--format=xml"], "invalid choice: 'xml'"),
+            (["-fxml"], "invalid choice: 'xml'"),
+            (["--section", "nope"], "argument --section: invalid choice: 'nope'"),
+            (["--min", "nope"], "argument --min: invalid choice: 'nope'"),
+            (["--color", "nope"], "argument --color: invalid choice: 'nope'"),
+            (["--format="], "invalid choice: ''"),
+            (["--format"], "expected one argument"),
+            (["--format", "--min", "high"], "expected one argument"),
+            (["--bogus"], "unrecognized arguments: --bogus"),
+            (["-x"], "unrecognized arguments: -x"),
+            (["--help=x"], "ignored explicit argument 'x'"),
+            (["--=x"], "ambiguous option"),
+            ([self.BUNDLE, "extra"], "unrecognized arguments: extra"),
+            ([os.devnull], "no 'ROOTCAUSE SECTION' markers found"),
+        ):
+            with self.subTest(argv=argv):
+                rc, out, err = self.run_cli(*argv)
+                self.assertEqual((rc, out), (2, ""))
+                self.assertIn(msg, err)
+
+    def test_option_forms_are_equivalent(self):
+        want = self.run_cli(self.BUNDLE, "--format", "json")
+        self.assertEqual(want[0], 1)
+        self.assertIsInstance(json.loads(want[1]), (list, dict))
+        for argv in (["--format=json", self.BUNDLE], ["-f", "json", self.BUNDLE],
+                     ["-fjson", self.BUNDLE], ["-f=json", self.BUNDLE],
+                     ["--form", "json", self.BUNDLE], ["-f", "json", "--", self.BUNDLE],
+                     ["-f", "md", "-f", "json", self.BUNDLE]):
+            with self.subTest(argv=argv):
+                self.assertEqual(self.run_cli(*argv), want)
+
+    def test_stdin_and_sys_argv(self):
+        with open(self.BUNDLE, "rb") as fh:
+            data = fh.read()
+        want = self.run_cli(self.BUNDLE, "-f", "json")
+        for argv in (["-f", "json"], ["-f", "json", "-"]):
+            stdin = io.TextIOWrapper(io.BytesIO(data))
+            with self.subTest(argv=argv), mock.patch("sys.stdin", stdin):
+                self.assertEqual(self.run_cli(*argv), want)
+        out = io.StringIO()
+        with mock.patch("sys.argv", ["rootcause", self.BUNDLE, "-f", "json"]), \
+                contextlib.redirect_stdout(out):
+            self.assertEqual(main(), 1)
+        self.assertEqual(out.getvalue(), want[1])
+
+    def test_argparse_is_not_imported(self):
+        # importing and building argparse was the largest part of startup time
+        code = "import rootcause.cli, sys; sys.exit('argparse' in sys.modules)"
+        root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        self.assertEqual(subprocess.run([sys.executable, "-c", code], cwd=root).returncode, 0)
 
 
 if __name__ == "__main__":
