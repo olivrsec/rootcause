@@ -468,6 +468,14 @@ class TestReport(unittest.TestCase):
         self.assertEqual(len(data), len(self.findings))
         self.assertIn("commands", data[0])
 
+    def test_import_does_not_load_json(self):
+        # Fresh interpreter: this process has json loaded already.
+        code = ("import sys, rootcause.report as r\n"
+                "assert 'json' not in sys.modules\n"
+                "assert r.to_json([]) == '[]\\n'\n")
+        root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        subprocess.run([sys.executable, "-c", code], cwd=root, check=True)
+
     def test_markdown_has_fences(self):
         md = report.markdown(self.findings)
         self.assertIn("```sh", md)
