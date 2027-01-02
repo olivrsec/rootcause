@@ -95,10 +95,20 @@ def rule_sudo(ev: dict) -> list[Finding]:
                     outcome, verb = "root shell", "spawn a root shell"
                 if gtfobins.normalise(path) in gtfobins.HINTS:
                     note.append(gtfobins.HINTS[gtfobins.normalise(path)])
-                note.append(f"The sudo rule shown is `{cmd}` — keep its path/args.")
+                # If sudoers pins arguments (the rule is more than the bare binary),
+                # sudo refuses any other invocation, so the generic GTFOBins one-liner
+                # usually will not run. Keep the lead but drop the confidence.
+                restricted = cmd.strip() != path
+                if restricted:
+                    note.append(f"sudoers pins this to `{cmd}` — sudo rejects any other "
+                                "arguments, so the one-liner below only works if those exact "
+                                "arguments already let you break out. Check before trusting it.")
+                else:
+                    note.append(f"The sudo rule shown is `{cmd}` — keep its path/args.")
                 out.append(Finding(
                     id=f"sudo-gtfo-{base}", title=f"sudo {base} -> {outcome} (GTFOBins)",
-                    severity="critical" if runas_root else "high", confidence=conf,
+                    severity="critical" if runas_root else "high",
+                    confidence="possible" if restricted else conf,
                     summary=f"You may run {path} via sudo{pw}; {base} can {verb}.",
                     commands=[exploit], notes=note,
                     refs=[GTFO.format(gtfobins.normalise(path))]))
@@ -519,9 +529,14 @@ def rule_kernel(ev: dict) -> list[Finding]:
     return out
 
 
-def _ver_tuple(rel: str) -> tuple[int, int, int] | None:
-    m = re.match(r"(\d+)\.(\d+)\.(\d+)", rel)
-    return tuple(int(x) for x in m.groups()) if m else None  # type: ignore
+def _ver_tuple(rel: str) -> tuple[int, int, int, int] | None:
+    # Include the pN patch level so 1.9.5p2 (patched) sorts above 1.9.5p1
+    # (vulnerable); a missing suffix counts as p0.
+    m = re.match(r"(\d+)\.(\d+)\.(\d+)(?:p(\d+))?", rel)
+    if not m:
+        return None
+    major, minor, patch, p = m.groups()
+    return (int(major), int(minor), int(patch), int(p) if p else 0)
 
 
 def rule_sudo_version(ev: dict) -> list[Finding]:
@@ -529,8 +544,8 @@ def rule_sudo_version(ev: dict) -> list[Finding]:
     t = _ver_tuple(ver) if ver else None
     if not t:
         return []
-    # Baron Samedit (CVE-2021-3156): 1.8.2-1.8.31p2 and 1.9.0-1.9.5p1; patched 1.9.5p2.
-    if (1, 8, 2) <= t <= (1, 8, 31) or (1, 9, 0) <= t <= (1, 9, 5):
+    # Baron Samedit (CVE-2021-3156): 1.8.2 through 1.9.5p1; patched in 1.9.5p2.
+    if (1, 8, 2, 0) <= t <= (1, 9, 5, 1):
         return [Finding(
             id="sudo-baron-samedit", title=f"sudo {ver} — likely Baron Samedit (CVE-2021-3156)",
             severity="high", confidence="likely",
