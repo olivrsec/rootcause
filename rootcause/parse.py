@@ -42,23 +42,61 @@ def parse_id(text: str) -> dict:
     return {"user": user, "groups": groups}
 
 
+_SUDO_TAGS = ("NOPASSWD", "PASSWD", "NOEXEC", "EXEC", "SETENV", "NOSETENV",
+              "LOG_INPUT", "NOLOG_INPUT", "LOG_OUTPUT", "NOLOG_OUTPUT",
+              "MAIL", "NOMAIL", "FOLLOW", "NOFOLLOW", "INTERCEPT", "NOINTERCEPT")
+_TAG_RE = re.compile(r"^(" + "|".join(_SUDO_TAGS) + r")\s*:\s*")
+
+
+def _tagged_commands(text: str, state: bool) -> tuple[list[tuple[str, bool]], bool]:
+    """Split a comma-separated sudoers command list into (command, nopasswd)
+    pairs. A NOPASSWD:/PASSWD: tag applies to the commands that follow it, so
+    the password state is tracked left-to-right and returned for a wrap."""
+    out: list[tuple[str, bool]] = []
+    for item in text.split(","):
+        item = item.strip()
+        while True:
+            m = _TAG_RE.match(item)
+            if not m:
+                break
+            if m.group(1) == "NOPASSWD":
+                state = True
+            elif m.group(1) == "PASSWD":
+                state = False
+            item = item[m.end():].strip()
+        if item:
+            out.append((item, state))
+    return out, state
+
+
 def parse_sudo(text: str) -> dict:
     """Parse `sudo -l`."""
-    defaults = {"env_keep": [], "setenv": False, "secure_path": None, "noauth": False}
+    defaults = {"env_keep": [], "setenv": False}
     for m in re.finditer(r"env_keep\+?=\"?([^\"\n]+)", text):
         defaults["env_keep"] += re.split(r"[,\s]+", m.group(1).strip())
     if re.search(r"\bsetenv\b", text):
         defaults["setenv"] = True
-    if re.search(r"!authenticate|NOPASSWD", text):
-        defaults["noauth"] = defaults["noauth"] or "!authenticate" in text
-    ms = re.search(r"secure_path=(\S+)", text)
-    if ms:
-        defaults["secure_path"] = ms.group(1)
     defaults["env_keep"] = [e for e in defaults["env_keep"] if e]
 
     entries: list[dict] = []
-    last: dict | None = None
+    cur_runas: str | None = None
+    cur_pairs: list[tuple[str, bool]] = []  # (command, nopasswd) for one entry
+    state = False  # current password state, carried across wrapped lines
     expect_more = False  # previous line ended with ',' or '\', so a wrap follows
+
+    def flush() -> None:
+        # One sudoers entry can change its password state partway through its
+        # command list, so split it into one entry per run of same-state commands.
+        i = 0
+        while i < len(cur_pairs):
+            s = cur_pairs[i][1]
+            cmds = []
+            while i < len(cur_pairs) and cur_pairs[i][1] == s:
+                cmds.append(cur_pairs[i][0])
+                i += 1
+            entries.append({"runas": cur_runas, "nopasswd": s, "commands": cmds})
+        cur_pairs.clear()
+
     for raw in text.splitlines():
         stripped = raw.strip()
         cont = stripped[:-1].strip() if stripped.endswith("\\") else stripped
@@ -68,22 +106,20 @@ def parse_sudo(text: str) -> dict:
             if not m:
                 expect_more = False
                 continue
-            runas, rest = m.group(1).strip(), m.group(2).strip()
-            nopasswd = False
-            for tag in ("NOPASSWD:", "PASSWD:", "SETENV:", "NOEXEC:"):
-                if tag in rest:
-                    nopasswd = nopasswd or tag == "NOPASSWD:"
-                    rest = rest.replace(tag, "").strip()
-            commands = [c.strip() for c in rest.split(",") if c.strip()]
-            last = {"runas": runas, "nopasswd": nopasswd, "commands": commands}
-            entries.append(last)
+            flush()
+            cur_runas = m.group(1).strip()
+            state = False
+            pairs, state = _tagged_commands(m.group(2).strip(), state)
+            cur_pairs.extend(pairs)
             expect_more = wrapped
-        elif last is not None and expect_more and cont:
+        elif cur_runas is not None and expect_more and cont:
             # a wrapped continuation of the previous entry's command list
-            last["commands"] += [c.strip() for c in cont.split(",") if c.strip()]
+            pairs, state = _tagged_commands(cont, state)
+            cur_pairs.extend(pairs)
             expect_more = wrapped
         else:
             expect_more = False
+    flush()
     # collect.sh leaves this note when listing was blocked by a password prompt
     locked = "rootcause-note:" in text and "password" in text
     return {"defaults": defaults, "entries": entries, "locked": locked}
@@ -163,7 +199,6 @@ SINGLE_PARSERS = {
     "crontab": parse_lines,
     "writable": parse_lines,
     "nfs": parse_lines,
-    "passwd": lambda t: t,
     "kernel": parse_kernel,
     "sudover": parse_sudover,
     "creds": parse_lines,

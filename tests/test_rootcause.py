@@ -137,6 +137,16 @@ class TestParse(unittest.TestCase):
         self.assertEqual(len(s["entries"]), 2)
         self.assertEqual(s["entries"][0]["commands"], ["/usr/bin/a"])
 
+    def test_sudo_passwd_tag_is_per_command(self):
+        # a PASSWD: tag mid-list must not leak the NOPASSWD flag onto later commands
+        s = parse.parse_sudo(
+            "    (root) NOPASSWD: /usr/bin/find, PASSWD: /usr/bin/less /var/log/syslog\n")
+        self.assertEqual(s["entries"][0], {
+            "runas": "root", "nopasswd": True, "commands": ["/usr/bin/find"]})
+        self.assertEqual(s["entries"][1], {
+            "runas": "root", "nopasswd": False,
+            "commands": ["/usr/bin/less /var/log/syslog"]})
+
     def test_suid_find_and_ls(self):
         self.assertEqual(parse.parse_suid("/usr/bin/find\n/bin/bash\n"),
                          ["/usr/bin/find", "/bin/bash"])
@@ -457,6 +467,30 @@ class TestSudoVersion(unittest.TestCase):
         for ver in ("1.8.1", "1.9.6", "1.9.15"):
             self.assertNotIn("sudo-baron-samedit", self._ids(ver), ver)
 
+    def test_patch_level_suffix(self):
+        # the pN suffix decides it: 1.9.5p1 is vulnerable, 1.9.5p2 is the fix
+        self.assertIn("sudo-baron-samedit", self._ids("1.9.5p1"))
+        self.assertNotIn("sudo-baron-samedit", self._ids("1.9.5p2"))
+        # 1.8.31p2 is the last vulnerable legacy release
+        self.assertIn("sudo-baron-samedit", self._ids("1.8.31p2"))
+
+
+class TestSudoRestrictedArgs(unittest.TestCase):
+    def _find(self, sudo):
+        f = [x for x in analyze(build_evidence({"sudo": sudo})) if x.id == "sudo-gtfo-find"]
+        self.assertTrue(f, sudo)
+        return f[0]
+
+    def test_bare_binary_is_firm(self):
+        # no arguments pinned -> the GTFOBins one-liner really works
+        self.assertEqual(self._find("(root) NOPASSWD: /usr/bin/find").confidence, "firm")
+
+    def test_pinned_args_downgrade_confidence(self):
+        # sudoers fixes the arguments, so the generic exploit probably will not run
+        f = self._find("(root) NOPASSWD: /usr/bin/find /var/log -name x")
+        self.assertEqual(f.confidence, "possible")
+        self.assertTrue(any("sudoers pins this" in n for n in f.notes))
+
 
 class TestReport(unittest.TestCase):
     def setUp(self):
@@ -580,6 +614,8 @@ class TestCliArguments(unittest.TestCase):
             (["--format=xml"], "invalid choice: 'xml'"),
             (["-fxml"], "invalid choice: 'xml'"),
             (["--section", "nope"], "argument --section: invalid choice: 'nope'"),
+            # the orphan passwd section was removed (nothing consumed it)
+            (["--section", "passwd"], "argument --section: invalid choice: 'passwd'"),
             (["--min", "nope"], "argument --min: invalid choice: 'nope'"),
             (["--color", "nope"], "argument --color: invalid choice: 'nope'"),
             (["--format="], "invalid choice: ''"),

@@ -6,12 +6,24 @@ this project uses [semantic versioning](https://semver.org).
 ## Unreleased
 
 ### Fixed
+- The sudo version check dropped the `pN` patch level, so the patched `1.9.5p2` was flagged
+  as Baron Samedit (CVE-2021-3156) just like the vulnerable `1.9.5p1`. The suffix is now
+  compared, and the vulnerable range is the single span `1.8.2`–`1.9.5p1`.
+- A GTFOBins sudo finding was reported as a firm/critical root path even when sudoers pinned
+  the command's arguments (e.g. `find /var/log -name '*.log'`), where sudo refuses the generic
+  one-liner. Such rules are now reported at "possible" confidence with a note.
+- `PASSWD:`/`NOPASSWD:` tags were tracked per **entry**, not per **command**, so a later
+  `PASSWD:` command inherited an earlier `NOPASSWD:`. Tags now apply per command.
 - Older `getcap` output (`path = cap_setuid+ep`) was silently ignored, so a `cap_setuid`
   root path was missed on boxes using the older libcap format.
 - Public CA certificates under `*/certs/` were reported as readable private keys, flooding
   the output with ~100 false findings on any host with `ca-certificates`.
 - `sudo vim`/`sed`/`nano`/`ed` were labeled as file-write primitives; they give an
   interactive root shell and are now labeled as such.
+
+### Removed
+- The `passwd` `--section` choice, which no rule consumed and `collect.sh` never produced
+  (it analysed nothing). Dead `secure_path`/`noauth` fields in the sudo-defaults parser.
 
 ### Added
 - Resolve a root cron job that runs a script by **bare name** (`* * * * * root overwrite.sh`)
